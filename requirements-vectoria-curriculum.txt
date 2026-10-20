@@ -1,0 +1,4 @@
+pandas>=2.0
+pdfplumber>=0.10
+plotly>=5.0
+jupyter>=1.0
