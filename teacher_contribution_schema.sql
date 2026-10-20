@@ -1,5 +1,15 @@
 -- SQLite-compatible staging schema for teacher/community curriculum contributions.
 -- Join to source registries on institution/module/year when clarification is needed.
+CREATE TABLE IF NOT EXISTS source_clarification_queue (
+    source_domain TEXT NOT NULL,
+    sector TEXT NOT NULL,
+    institution TEXT NOT NULL,
+    source_reference TEXT NOT NULL,
+    clarification_type TEXT NOT NULL,
+    requested_contribution TEXT NOT NULL,
+    priority TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS teacher_curriculum_contributions (
     contribution_id TEXT PRIMARY KEY,
     submitted_at TEXT NOT NULL,
