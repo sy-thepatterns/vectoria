@@ -1,0 +1,99 @@
+name: Teacher curriculum contribution
+description: Submit a dated Singapore mathematics syllabus or Polytechnic module record for review.
+title: "[Curriculum contribution] "
+labels:
+  - curriculum-contribution
+  - needs-review
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit one programme/module or one syllabus edition per issue. Do not include student names, grades, contact details, or student work.
+  - type: input
+    id: institution
+    attributes:
+      label: Institution
+      description: Singapore institution, Polytechnic, MOE or SEAB source.
+      placeholder: Temasek Polytechnic
+    validations:
+      required: true
+  - type: dropdown
+    id: sector
+    attributes:
+      label: Sector
+      options:
+        - Polytechnic
+        - Secondary / MOE
+        - Pre-university / JC
+        - University
+    validations:
+      required: true
+  - type: input
+    id: programme
+    attributes:
+      label: Programme or syllabus
+      placeholder: Common Engineering Programme / H2 Mathematics
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Module code and title
+      placeholder: EMA1003 Engineering Mathematics 1
+  - type: input
+    id: academic_year
+    attributes:
+      label: Academic or examination year
+      placeholder: 2024/25 or 2019
+    validations:
+      required: true
+  - type: textarea
+    id: topics
+    attributes:
+      label: Topics and subtopics
+      description: Use one topic per line and preserve source wording where possible.
+      placeholder: |
+        Functions and graphs
+        Trigonometry
+        Differentiation
+    validations:
+      required: true
+  - type: textarea
+    id: maturity
+    attributes:
+      label: Stated mathematical maturity or prerequisite
+      description: Quote or paraphrase only what the institution states. Write “not stated” if absent.
+  - type: input
+    id: source_url
+    attributes:
+      label: Official source URL
+      description: Prefer an official institutional or MOE/SEAB URL.
+      placeholder: https://...
+  - type: textarea
+    id: source_evidence
+    attributes:
+      label: Evidence and location
+      description: Include page number, section heading, or exact webpage text.
+    validations:
+      required: true
+  - type: textarea
+    id: clarification
+    attributes:
+      label: What needs clarification?
+      description: Identify any year, module-code, topic, source-provenance, or maturity ambiguity.
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Publication permission
+      options:
+        - label: I have permission to share this curriculum information and understand it will be reviewed before publication.
+          required: true
+        - label: I have not included personal student data.
+          required: true
+  - type: input
+    id: contributor_role
+    attributes:
+      label: Contributor role
+      placeholder: Mathematics lecturer / teacher / curriculum lead / alumni
+    validations:
+      required: true
