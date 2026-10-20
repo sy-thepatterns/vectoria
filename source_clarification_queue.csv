@@ -1,0 +1,9 @@
+source_domain,sector,institution,source_reference,clarification_type,requested_contribution,priority
+studyres.com,secondary,MOE,historical_moe_syllabus_registry.csv,official_provenance,Official MOE/SEAB PDF or teacher-held scan plus examination year and syllabus code,high
+scribd.com,secondary,MOE,historical_moe_syllabus_registry.csv,official_provenance,Official MOE/SEAB PDF or teacher-held scan plus examination year and syllabus code,high
+readkong.com,secondary,MOE,historical_moe_syllabus_registry.csv,official_provenance,Official MOE/SEAB PDF or teacher-held scan plus examination year and syllabus code,high
+pdfcoffee.com,polytechnic,NP,historical_polytechnic_syllabus_registry.csv,official_provenance,Official NP CAEM syllabus effective date and topic outline,high
+studocu.com,polytechnic,RP,historical_polytechnic_syllabus_registry.csv,official_provenance,Official RP E114 module outline and academic year,high
+studylib.net,polytechnic,SP,historical_polytechnic_syllabus_registry.csv,official_provenance,Official SP module outline and academic year,high
+tp.edu.sg,polytechnic,TP,historical_polytechnic_syllabus_registry.csv,topic_extraction,Teacher confirmation of EMA3001 pages/topics in the 2008/09 prospectus,medium
+NYP official programme pages,polytechnic,NYP,historical_polytechnic_syllabus_registry.csv,historical_gap,Dated NYP mathematics module outline or official archived URL,high

@@ -1,22 +1,22 @@
-sector,institution,source_type,url,scope
-secondary,MOE,official live index,https://www.moe.gov.sg/secondary/schools-offering-full-sbb/syllabus,current secondary mathematics syllabus PDFs
-pre_university,MOE,official live index,https://www.moe.gov.sg/post-secondary/a-level-curriculum-and-subject-syllabuses,current A-Level mathematics syllabus PDFs
-polytechnic,NYP,official programme page,https://www.nyp.edu.sg/student/study/schools/information-technology/diploma-business-financial-technology,NYP Mathematics Diploma Plus module names
-polytechnic,NP,official programme page,https://www.np.edu.sg/schools-courses/academic-schools/school-of-engineering/common-engineering-programme,Engineering Mathematics 1 evidence
-polytechnic,NP,official catalogue,https://www.cet.np.edu.sg/,Computing Mathematics Fundamentals evidence
-polytechnic,RP,official module page,https://www.rp.edu.sg/education/modules/a115/,Mathematics for Applied Science topic evidence
-polytechnic,RP,official diploma page,https://www.rp.edu.sg/education/diplomas/diploma-in-information-technology/,Mathematics for Computing module evidence
-polytechnic,SP,official module page,https://www.sp.edu.sg/courses/schools/msa/bridging-math-for-ite-upgraders,multiple current bridging mathematics module topics
-polytechnic,SP,official programme page,https://www.sp.edu.sg/courses/schools/mae/common-engineering-programme,common-engineering mathematics evidence
-polytechnic,TP,official programme page,https://www.tp.edu.sg/schools-and-courses/students/schools/iit/big-data-analytics.html,Computing Mathematics evidence
-polytechnic,TP,official programme page,https://www.tp.edu.sg/schools-and-courses/students/schools/eng/common-engineering-programme.html,Engineering Mathematics 1 and 2 evidence
-polytechnic,TP,official programme page,https://www.tp.edu.sg/schools-and-courses/students/schools/eng/business-process-systems-engineering.html,explicit A-Level-equivalent mathematics statement
-university,NUS,official module index,https://www.math.nus.edu.sg/modtt/modlist/,mathematics modules offered
-university,NUS,official programme document,https://www.math.nus.edu.sg/wp-content/uploads/sites/4/2021/11/ma2021.pdf,mathematics degree requirements and foundation modules
-university,NTU,official course information,https://www.ntu.edu.sg/spms/about-us/mathematics/undergrad/course-info,course descriptions and prerequisites
-university,NTU,official programme page,https://www.ntu.edu.sg/spms/about-us/mathematics/undergrad/degree-programmes/math-%28matric-yr-2025%29,current mathematics degree sequence
-university,SMU,official curriculum page,https://business.smu.edu.sg/disciplines/quantitative-finance/curriculum,quantitative-finance mathematics prerequisites
-university,SUTD,official curriculum page,https://www.sutd.edu.sg/education/undergraduate/freshmore-subjects/,common mathematics curriculum
-university,SIT,official programme index,https://www.singaporetech.edu.sg/undergraduate-programmes,programme/module discovery; mathematics evidence where published
-university,SUSS,official programme page,https://www.suss.edu.sg/programmes/detail/bsc-mathematics,mathematics degree structure and progression
-university,SUSS,official module page,https://www.suss.edu.sg/courses/detail/anl321,explicit calculus/statistics prerequisite statement
+sector,institution,source_type,url,scope,clarification_needed,clarification_reason
+secondary,MOE,official live index,https://www.moe.gov.sg/secondary/schools-offering-full-sbb/syllabus,current secondary mathematics syllabus PDFs,false,
+pre_university,MOE,official live index,https://www.moe.gov.sg/post-secondary/a-level-curriculum-and-subject-syllabuses,current A-Level mathematics syllabus PDFs,false,
+polytechnic,NYP,official programme page,https://www.nyp.edu.sg/student/study/schools/information-technology/diploma-business-financial-technology,NYP Mathematics Diploma Plus module names,false,
+polytechnic,NP,official programme page,https://www.np.edu.sg/schools-courses/academic-schools/school-of-engineering/common-engineering-programme,Engineering Mathematics 1 evidence,false,
+polytechnic,NP,official catalogue,https://www.cet.np.edu.sg/,Computing Mathematics Fundamentals evidence,false,
+polytechnic,RP,official module page,https://www.rp.edu.sg/education/modules/a115/,Mathematics for Applied Science topic evidence,false,
+polytechnic,RP,official diploma page,https://www.rp.edu.sg/education/diplomas/diploma-in-information-technology/,Mathematics for Computing module evidence,false,
+polytechnic,SP,official module page,https://www.sp.edu.sg/courses/schools/msa/bridging-math-for-ite-upgraders,multiple current bridging mathematics module topics,false,
+polytechnic,SP,official programme page,https://www.sp.edu.sg/courses/schools/mae/common-engineering-programme,common-engineering mathematics evidence,false,
+polytechnic,TP,official programme page,https://www.tp.edu.sg/schools-and-courses/students/schools/iit/big-data-analytics.html,Computing Mathematics evidence,false,
+polytechnic,TP,official programme page,https://www.tp.edu.sg/schools-and-courses/students/schools/eng/common-engineering-programme.html,Engineering Mathematics 1 and 2 evidence,false,
+polytechnic,TP,official programme page,https://www.tp.edu.sg/schools-and-courses/students/schools/eng/business-process-systems-engineering.html,explicit A-Level-equivalent mathematics statement,false,
+university,NUS,official module index,https://www.math.nus.edu.sg/modtt/modlist/,mathematics modules offered,false,
+university,NUS,official programme document,https://www.math.nus.edu.sg/wp-content/uploads/sites/4/2021/11/ma2021.pdf,mathematics degree requirements and foundation modules,false,
+university,NTU,official course information,https://www.ntu.edu.sg/spms/about-us/mathematics/undergrad/course-info,course descriptions and prerequisites,false,
+university,NTU,official programme page,https://www.ntu.edu.sg/spms/about-us/mathematics/undergrad/degree-programmes/math-%28matric-yr-2025%29,current mathematics degree sequence,false,
+university,SMU,official curriculum page,https://business.smu.edu.sg/disciplines/quantitative-finance/curriculum,quantitative-finance mathematics prerequisites,false,
+university,SUTD,official curriculum page,https://www.sutd.edu.sg/education/undergraduate/freshmore-subjects/,common mathematics curriculum,false,
+university,SIT,official programme index,https://www.singaporetech.edu.sg/undergraduate-programmes,programme/module discovery; mathematics evidence where published,false,
+university,SUSS,official programme page,https://www.suss.edu.sg/programmes/detail/bsc-mathematics,mathematics degree structure and progression,false,
+university,SUSS,official module page,https://www.suss.edu.sg/courses/detail/anl321,explicit calculus/statistics prerequisite statement,false,

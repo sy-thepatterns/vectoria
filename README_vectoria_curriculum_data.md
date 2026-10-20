@@ -23,6 +23,11 @@ The “available years” field is not estimated. The notebook records the sylla
 - `source_registry.csv` — current official URLs used for the collection; stale URLs were removed.
 - `stated_maturity.csv` — explicit prerequisite/expectation statements only; no inferred difficulty bands.
 - `topic_evidence_seed.csv` — earlier seed file retained for provenance; use `topic_evidence.csv` for current evidence.
+- `historical_moe_syllabus_registry.csv` — year-specific historical MOE/SEAB syllabus candidates, including provenance and clarification flags.
+- `historical_polytechnic_syllabus_registry.csv` — dated Polytechnic syllabus/module candidates and known historical coverage gaps.
+- `source_clarification_queue.csv` — sources needing official confirmation, topic extraction or teacher contribution.
+- `teacher_contribution_schema.sql` — SQL staging table and join view for teacher/community submissions.
+- `.github/ISSUE_TEMPLATE/teacher-curriculum-contribution.yml` — contribution form for dated module/syllabus records.
 
 ## Source policy
 
@@ -42,6 +47,8 @@ The dataset distinguishes:
 Topic mention counts are descriptive and must not be interpreted as syllabus weighting, difficulty, student ability or evidence of misconceptions.
 
 No “easy/medium/hard” or qualification-equivalence band is inferred from topic overlap. A missing topic on a page is not evidence that the topic is absent from an institution’s curriculum.
+
+Historical records are deliberately conservative. Third-party copies are stored as candidates, not verified official syllabus evidence, until an official URL, teacher-held copy or institutional confirmation is supplied. The `clarification_needed` field and `source_clarification_queue.csv` identify exactly what is missing. Teacher submissions can be SQL-joined to this queue using institution, module code/title and academic year.
 
 ## Run
 
