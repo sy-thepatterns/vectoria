@@ -1,29 +1,19 @@
-# Core game architecture
+# Svelte + D3 core architecture
 
-This release deliberately contains **no telemetry, account system, database, analytics or export service**. Play never depends on a network response. A later, separately approved recorder can observe stage-level events without changing rule functions.
+This release deliberately contains no telemetry, account system, database, analytics or export service.
 
 ```text
-index.html + styles.css
-        ↓
-main.js (stage navigation, feedback, completion)
-        ↓
-stages/{shift,trace,battle}.js (one scene per module)
-        ↓
-config.js (authorable versioned challenges) + rules.js (pure decisions)
-        ↓
-tests/rules.test.js
+index.html → main.js → App.svelte
+                         ├─ components/HeroScene.svelte
+                         ├─ stages/Shift.svelte
+                         ├─ stages/Trace.svelte
+                         └─ stages/Battle.svelte
+                                  ↓
+                 config.js + pure rules.js + tests
 ```
 
-The stage factory takes `{root, feedback, complete}` and returns `mount()`, `hint()` and `destroy()`. The shell owns navigation; a stage owns its own DOM, current challenge and cleanup. On navigation, the previous stage destroys observers and animation timers. All stage state is ephemeral by design.
+Svelte owns application and stage state. Each stage receives `feedback` and `complete` callbacks from the shell. D3 owns SVG geometry, scales, paths, transitions and drag behaviour. Standard buttons, labels and sliders remain native HTML for keyboard and screen-reader access.
 
-To add a fourth stage, create `src/stages/new-stage.js` with the same factory interface, add metadata to `stages` in `config.js`, and register its factory in `main.js`. To customize challenges, edit data in `config.js`; for a new answer model, add a pure function to `rules.js` and a test. Preserve `id` and `version` semantics when collection is eventually added. The present game has no third-party runtime dependencies.
+Schools change challenge data in `config.js`. New answer models belong in `rules.js` with tests. To add a stage, create another Svelte component and register it in `App.svelte`. Preserve challenge IDs and versions once response collection exists.
 
-Future collection belongs behind an optional recorder interface. A new anonymous run would have a random `run_id`; a submitted attempt would include stage/challenge/version, difficulty, action, outcome and active response time. No one should infer individual development across years from one anonymous run. The current code must remain playable when the recorder is absent or offline. For a school LAN, multiple browsers require a server endpoint rather than assuming they share a laptop's browser storage.
-
-## Current limitations to review
-
-- The authored TRACE start windows and path animation are not a collision/physics model. Validate any mathematical claims and replace the acceptance model if more exact motion is required.
-- SHIFT's targets are fixed, reachable challenge data; the whole-space transformations are visual reasoning interactions, not matrix-algebra scores.
-- BATTLE's effect addition is exact in world coordinates, but its third-level arrows are briefly shown rather than fully absent. The cue design and target size need visitor feedback.
-- The landing marker in BATTLE is shown only after a submitted turn at harder levels. There is no penalty or timer pressure for retries.
-- The demo does not enforce a 5–10 minute duration. Check actual completion times before using it at an Open House.
+A future recorder must remain optional and must not change the rules. The current build stores and uploads nothing. TRACE uses authored acceptance windows rather than physics; SHIFT is whole-space visual reasoning; BATTLE tests combined pushes/vector addition, not differentiation.
