@@ -19,8 +19,25 @@ export function transform(kind, amount, point) {
   }
 }
 
-export function shiftMatch(challenge, kind, amount) {
-  return kind === challenge.kind && Math.abs(clamp(amount, -100, 100) - challenge.amount) <= challenge.tolerance;
+export function applyOperations(operations, point) {
+  return operations.reduce((result, operation) => transform(operation.kind, operation.amount, result), point);
+}
+
+export function shiftMatch(challenge, operations) {
+  if (operations.length !== challenge.operations.length) return false;
+  return operations.every((operation, index) => {
+    const target = challenge.operations[index];
+    return operation.kind === target.kind
+      && Math.abs(clamp(operation.amount, -100, 100) - target.amount) <= challenge.tolerance;
+  });
+}
+
+export function waveValue(profile, progress) {
+  const t = clamp(progress, 0, 1);
+  if (profile === 'sine') return t === 0 || t === 1 ? 0 : Math.sin(Math.PI * t);
+  if (profile === 'triangle') return 1 - Math.abs(2 * t - 1);
+  if (profile === 'square') return t > 0 && t < 1 ? 1 : 0;
+  throw new Error(`Unknown wave profile: ${profile}`);
 }
 
 export function traceCheck(challenge, assignments) {
@@ -28,7 +45,11 @@ export function traceCheck(challenge, assignments) {
     const answer = assignments[obstacle.id];
     if (!answer) return { ok: false, obstacle, reason: 'missing' };
     if (answer.tool !== obstacle.tool) return { ok: false, obstacle, reason: 'tool' };
+    if (!Number.isFinite(answer.start) || !Number.isFinite(answer.end) || answer.end <= answer.start) {
+      return { ok: false, obstacle, reason: 'interval' };
+    }
     if (answer.start < obstacle.start[0] || answer.start > obstacle.start[1]) return { ok: false, obstacle, reason: 'start' };
+    if (answer.end < obstacle.end[0] || answer.end > obstacle.end[1]) return { ok: false, obstacle, reason: 'end' };
   }
   return { ok: true };
 }

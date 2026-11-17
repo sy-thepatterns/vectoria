@@ -1,8 +1,117 @@
 <script>
-import {onMount} from 'svelte';import * as d3 from 'd3';import {shiftLevels} from '../config.js';import {shiftMatch,transform} from '../rules.js';
-let {feedback,complete}=$props();const labels={rotate:'↻ Rotate',stretch:'↔ Stretch',shear:'⇢ Shear',move:'✦ Move'},terrain=[{x:-3.2,y:-1.6},{x:-2.6,y:.2},{x:-1.1,y:.6},{x:.4,y:-.5},{x:2.5,y:-1.5}];let svg,level=$state(0),kind=$state('rotate'),amount=$state(0);const target=$derived(shiftLevels[level]);
-function draw(){if(!svg)return;const s=d3.select(svg),w=760,h=500,scale=58,screen=p=>[w/2+p.x*scale,h/2-p.y*scale];s.selectAll('*').remove();s.attr('viewBox',`0 0 ${w} ${h}`);s.append('rect').attr('width',w).attr('height',h).attr('fill','#102c3b');s.append('circle').attr('cx',680).attr('cy',72).attr('r',34).attr('fill','#ecce8f');const lines=[];for(let i=-8;i<=8;i++)lines.push([{x:i,y:-6},{x:i,y:6}],[{x:-9,y:i},{x:9,y:i}]);s.append('g').selectAll('path').data(lines).join('path').attr('d',d=>d3.line()(d.map(p=>screen(transform(kind,amount,p))))).attr('fill','none').attr('stroke','#456b79');const poly=(k,a,fill,stroke,dash)=>s.append('path').attr('d',d3.line().curve(d3.curveLinearClosed)(terrain.map(p=>screen(transform(k,a,p))))).attr('fill',fill).attr('stroke',stroke).attr('stroke-width',3).attr('stroke-dasharray',dash||null);poly(target.kind,target.amount,'#ffda9222','#ffda92','8 6');poly(kind,amount,'#659b81','#b6e8a2');const [x,y]=screen(transform(kind,amount,{x:-1.2,y:-.55})),b=s.append('g').attr('transform',`translate(${x} ${y})`);b.append('ellipse').attr('rx',22).attr('ry',19).attr('fill','#ffa3c4').attr('stroke','#fff').attr('stroke-width',2);b.selectAll('circle').data([-7,7]).join('circle').attr('cx',d=>d).attr('cy',-4).attr('r',2.6).attr('fill','#1b2c38');s.append('text').attr('x',18).attr('y',27).attr('fill','#f6e7bb').attr('font-size',12).text('GOLD OUTLINE = TARGET')}
-function choose(v){kind=v;amount=0}function check(){if(shiftMatch(target,kind,amount)){if(level<shiftLevels.length-1){level++;amount=0;feedback('Yes! The whole grid moved together. A new shape is ready.','success')}else{feedback('SHIFT complete! Wrong cards were only previews; you could always change your mind.','success');complete()}}else feedback(kind!==target.kind?'Look at how the grid lines move. Try another card.':`Right move. Turn the slider ${amount<target.amount?'further right':'further left'}.`)}function hint(){feedback(target.revealKind?`Keep ${labels[target.kind]} selected and slowly adjust the slider.`:`Watch the grid: ${target.kind==='shear'?'rows slide sideways':target.kind==='stretch'?'one direction grows while another shrinks':'the whole space changes together'}.`)}
-$effect(()=>{kind;amount;level;draw()});onMount(draw);
+  import { onMount } from 'svelte';
+  import * as d3 from 'd3';
+  import { shiftLevels } from '../config.js';
+  import { applyOperations, shiftMatch } from '../rules.js';
+
+  let { feedback, complete } = $props();
+  const labels = { rotate: '↻ Rotate', stretch: '↔ Stretch', shear: '⇢ Shear', move: '✦ Move' };
+  const terrain = [{x:-3.2,y:-1.6},{x:-2.6,y:.2},{x:-1.1,y:.6},{x:.4,y:-.5},{x:2.5,y:-1.5}];
+  let svg;
+  let level = $state(0);
+  let activeStep = $state(0);
+  let steps = $state([{ kind: 'rotate', amount: 0 }]);
+  const target = $derived(shiftLevels[level]);
+  const step = $derived(steps[activeStep]);
+
+  function freshSteps() {
+    return target.operations.map((_, index) => ({ kind: index ? 'move' : 'rotate', amount: 0 }));
+  }
+
+  function draw() {
+    if (!svg) return;
+    const s = d3.select(svg), w = 760, h = 500, scale = 58;
+    const screen = point => [w / 2 + point.x * scale, h / 2 - point.y * scale];
+    s.selectAll('*').remove();
+    s.attr('viewBox', `0 0 ${w} ${h}`);
+    s.append('rect').attr('width', w).attr('height', h).attr('fill', '#102c3b');
+    s.append('circle').attr('cx', 680).attr('cy', 72).attr('r', 34).attr('fill', '#ecce8f');
+
+    const lines = [];
+    for (let i = -8; i <= 8; i++) lines.push([{x:i,y:-6},{x:i,y:6}], [{x:-9,y:i},{x:9,y:i}]);
+    s.append('g').selectAll('path').data(lines).join('path')
+      .attr('d', line => d3.line()(line.map(point => screen(applyOperations(steps, point)))))
+      .attr('fill', 'none').attr('stroke', '#456b79').attr('stroke-width', 1);
+
+    const polygon = (operations, fill, stroke, dash) => s.append('path')
+      .attr('d', d3.line().curve(d3.curveLinearClosed)(terrain.map(point => screen(applyOperations(operations, point)))))
+      .attr('fill', fill).attr('stroke', stroke).attr('stroke-width', 3).attr('stroke-dasharray', dash || null);
+    polygon(target.operations, '#ffda9222', '#ffda92', '8 6');
+    polygon(steps, '#659b81', '#b6e8a2');
+
+    const [x, y] = screen(applyOperations(steps, {x:-1.2,y:-.55}));
+    const blob = s.append('g').attr('transform', `translate(${x} ${y})`);
+    blob.append('ellipse').attr('rx', 22).attr('ry', 19).attr('fill', '#ffa3c4').attr('stroke', '#fff').attr('stroke-width', 2);
+    blob.selectAll('circle').data([-7, 7]).join('circle').attr('cx', d => d).attr('cy', -4).attr('r', 2.6).attr('fill', '#1b2c38');
+    s.append('text').attr('x', 18).attr('y', 27).attr('fill', '#f6e7bb').attr('font-size', 12).text('GOLD OUTLINE = TARGET');
+  }
+
+  function choose(kind) {
+    steps = steps.map((item, index) => index === activeStep ? { kind, amount: 0 } : item);
+  }
+
+  function setAmount(amount) {
+    steps = steps.map((item, index) => index === activeStep ? { ...item, amount } : item);
+  }
+
+  function resetLevel() {
+    activeStep = 0;
+    steps = freshSteps();
+  }
+
+  function check() {
+    if (shiftMatch(target, steps)) {
+      if (level < shiftLevels.length - 1) {
+        level++;
+        resetLevel();
+        feedback('Matched! The next target changes how many decisions must work together.', 'success');
+      } else {
+        feedback('SHIFT complete! Every attempt remained a safe preview of the original world.', 'success');
+        complete();
+      }
+      return;
+    }
+    const incorrect = steps.findIndex((item, index) => item.kind !== target.operations[index].kind);
+    if (incorrect >= 0) feedback(`Step ${incorrect + 1} uses a different kind of change. Compare the whole grid.`);
+    else feedback('The cards are right. Tune the highlighted slider until the land meets the gold outline.');
+  }
+
+  function hint() {
+    const operation = target.operations[activeStep];
+    if (target.revealKind) feedback(`Keep ${labels[operation.kind]} selected and slowly adjust the slider.`);
+    else if (target.operations.length > 1) feedback(`The target needs ${target.operations.length} changes in order. Work on one numbered slot at a time.`);
+    else feedback(`Watch the grid: ${operation.kind === 'shear' ? 'rows slide sideways' : operation.kind === 'stretch' ? 'one direction grows while another shrinks' : 'the whole space changes together'}.`);
+  }
+
+  $effect(() => { steps; level; draw(); });
+  onMount(draw);
 </script>
-<div class="game-grid"><div class="viewport"><svg bind:this={svg} role="img" aria-label="Transforming grid, land, blob, and gold target"></svg></div><div class="control-panel"><span class="eyebrow">TRANSFORM THE SPACE · ROUND {level+1} / {shiftLevels.length}</span><h3>Choose a move.</h3><p>{target.revealKind?`Try the ${labels[target.kind]} card, then tune its amount.`:'Which card produces this shape? Compare the entire grid.'}</p><div class="card-grid" role="group" aria-label="Transformation cards">{#each Object.entries(labels) as [id,label]}<button class="choice-card" class:active={kind===id} onclick={()=>choose(id)} aria-pressed={kind===id}>{label}</button>{/each}</div><label class="slider-head" for="warp">Warp strength <output>{amount}</output></label><input id="warp" type="range" min="-100" max="100" bind:value={amount}><p class="small">Every choice is a safe preview of the original world. Nothing accumulates or gets lost.</p><div class="actions"><button class="primary" onclick={check}>Check the match</button><button class="quiet" onclick={()=>amount=0}>Back to zero</button><button class="quiet" onclick={hint}>A little hint</button></div></div></div>
+
+<div class="game-grid">
+  <div class="viewport"><svg bind:this={svg} role="img" aria-label="Transforming grid, land, blob, and gold target"></svg></div>
+  <div class="control-panel">
+    <span class="eyebrow">DIFFICULTY {level + 1} · {target.difficulty} · {level + 1} / {shiftLevels.length}</span>
+    <h3>{target.operations.length > 1 ? 'Combine two changes.' : 'Choose a move.'}</h3>
+    <p>{target.revealKind ? `Try the ${labels[target.operations[0].kind]} card, then tune its amount.` : target.operations.length > 1 ? 'Build the target with two ordered changes. Each slot remains editable.' : 'Which card produces this shape? Compare the entire grid.'}</p>
+
+    {#if target.operations.length > 1}
+      <div class="step-tabs" role="tablist" aria-label="Transformation order">
+        {#each steps as item, index}
+          <button class:active={activeStep === index} onclick={() => activeStep = index} role="tab" aria-selected={activeStep === index}>
+            <b>{index + 1}</b> {labels[item.kind].replace(/^\S+\s/, '')} <small>{item.amount}</small>
+          </button>
+        {/each}
+      </div>
+    {/if}
+
+    <div class="card-grid" role="group" aria-label="Transformation cards">
+      {#each Object.entries(labels) as [id, label]}
+        <button class="choice-card" class:active={step.kind === id} onclick={() => choose(id)} aria-pressed={step.kind === id}>{label}</button>
+      {/each}
+    </div>
+    <label class="slider-head" for="warp"><span>{target.operations.length > 1 ? `Step ${activeStep + 1} strength` : 'Warp strength'}</span><output>{step.amount}</output></label>
+    <input id="warp" type="range" min="-100" max="100" value={step.amount} oninput={event => setAmount(Number(event.currentTarget.value))}>
+    <p class="small">Every choice recomputes a safe preview from the original world. Nothing accumulates or leaves the play area.</p>
+    <div class="actions"><button class="primary" onclick={check}>Check the match</button><button class="quiet" onclick={resetLevel}>Reset preview</button><button class="quiet" onclick={hint}>A little hint</button></div>
+  </div>
+</div>
