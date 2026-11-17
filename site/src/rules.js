@@ -48,6 +48,9 @@ export function traceCheck(challenge, assignments) {
     if (!Number.isFinite(answer.start) || !Number.isFinite(answer.end) || answer.end <= answer.start) {
       return { ok: false, obstacle, reason: 'interval' };
     }
+    if (Number.isFinite(obstacle.span) && Math.abs((answer.end - answer.start) - obstacle.span) > .001) {
+      return { ok: false, obstacle, reason: 'span' };
+    }
     if (answer.start < obstacle.start[0] || answer.start > obstacle.start[1]) return { ok: false, obstacle, reason: 'start' };
     if (answer.end < obstacle.end[0] || answer.end > obstacle.end[1]) return { ok: false, obstacle, reason: 'end' };
   }

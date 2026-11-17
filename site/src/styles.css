@@ -22,3 +22,25 @@
 .vector-control .slider-head b{color:#8ce8eb}
 .vector-control input[type=range]{accent-color:#8ce8eb}
 @media(max-width:560px){.tool-list{grid-template-columns:1fr}}
+
+
+/* Explicit vector palette and draggable TRACE waves */
+:root{--player-vector:#8ce8eb;--enemy-vector:#ff858d;--drift-vector:#b8a0f5;--result-vector:#ffda92}
+.trace-tool[draggable=true]{cursor:grab;touch-action:none}
+.trace-tool[draggable=true]:active{cursor:grabbing}
+.drop-terrain{box-shadow:inset 0 0 0 1px #8ce8eb33}
+.wave-drag-target{cursor:grab;touch-action:none}
+.wave-drag-target:active{cursor:grabbing}
+.placed-wave{filter:drop-shadow(0 3px 6px #071d2888)}
+.place-accessible{align-self:flex-start;font-size:12px}
+.vector-control{border-left-color:var(--player-vector)}
+.player-control .slider-head span,.player-control .slider-head b{color:var(--player-vector)}
+.vector-intel .enemy-readout,.vector-intel .enemy-readout i{color:var(--enemy-vector);font-style:normal}
+.vector-intel .drift-readout,.vector-intel .drift-readout i{color:var(--drift-vector);font-style:normal}
+.result-readout,.result-readout b{color:var(--result-vector)!important}
+.vector-range{-webkit-appearance:none;appearance:none;height:9px;min-height:9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--range-colour) 55%,#fff 15%);background:linear-gradient(to right,var(--range-colour) 0 var(--range-fill),#263b45 var(--range-fill) 100%);box-shadow:inset 0 1px 2px #0008;margin:12px 0}
+.vector-range::-webkit-slider-runnable-track{height:9px;background:transparent;border:0}
+.vector-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;border:3px solid #102a38;background:var(--range-colour);box-shadow:0 0 0 2px color-mix(in srgb,var(--range-colour) 45%,transparent),0 2px 6px #0008}
+.vector-range::-moz-range-track{height:9px;background:transparent;border:0}
+.vector-range::-moz-range-progress{height:9px;background:var(--range-colour);border-radius:999px}
+.vector-range::-moz-range-thumb{width:17px;height:17px;border-radius:50%;border:3px solid #102a38;background:var(--range-colour);box-shadow:0 0 0 2px color-mix(in srgb,var(--range-colour) 45%,transparent),0 2px 6px #0008}

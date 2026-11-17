@@ -22,33 +22,33 @@ export const shiftLevels = [
 ];
 
 export const traceTools = {
-  rope: { label: 'Rope', icon: '〰', profile: 'sine', height: 55, colour: '#8ce8eb' },
-  ladder: { label: 'Ladder', icon: '▥', profile: 'triangle', height: 80, colour: '#ffda92' },
-  jetpack: { label: 'Jetpack', icon: '✦', profile: 'square', height: 120, colour: '#b8a0f5' },
+  rope: { label: 'Rope', icon: '〰', profile: 'sine', height: 55, span: 74, colour: '#8ce8eb' },
+  ladder: { label: 'Ladder', icon: '▥', profile: 'triangle', height: 80, span: 100, colour: '#ffda92' },
+  jetpack: { label: 'Jetpack', icon: '✦', profile: 'square', height: 120, span: 82, colour: '#b8a0f5' },
 };
 
-// TRACE maps a fixed-height profile onto a player-selected interval [start, end].
+// TRACE keeps each item's height, profile, and span fixed. Dragging changes only the interval start.
 // These remain authored game rules, not a physical simulation or a derivative test.
 export const traceLevels = [
   {
     id: 'trace-1', version: 2, difficulty: 'One interval',
     obstacles: [
-      { id: 'gap', label: 'The gap', tool: 'rope', zone: [105, 235], start: [120, 158], end: [195, 228], x: 162, y: 247 },
+      { id: 'gap', label: 'The gap', tool: 'rope', span: 74, zone: [105, 235], start: [121, 154], end: [195, 228], x: 162, y: 247 },
     ],
   },
   {
     id: 'trace-2', version: 2, difficulty: 'Two intervals',
     obstacles: [
-      { id: 'gap', label: 'The gap', tool: 'rope', zone: [105, 235], start: [120, 158], end: [195, 228], x: 162, y: 247 },
-      { id: 'hill', label: 'The hill', tool: 'ladder', zone: [265, 435], start: [286, 316], end: [382, 421], x: 349, y: 197 },
+      { id: 'gap', label: 'The gap', tool: 'rope', span: 74, zone: [105, 235], start: [121, 154], end: [195, 228], x: 162, y: 247 },
+      { id: 'hill', label: 'The hill', tool: 'ladder', span: 100, zone: [265, 435], start: [286, 316], end: [386, 416], x: 349, y: 197 },
     ],
   },
   {
     id: 'trace-3', version: 2, difficulty: 'Plan the route',
     obstacles: [
-      { id: 'gap', label: 'The gap', tool: 'rope', zone: [105, 235], start: [132, 148], end: [202, 218], x: 162, y: 247 },
-      { id: 'hill', label: 'The hill', tool: 'ladder', zone: [265, 435], start: [286, 309], end: [390, 414], x: 349, y: 197 },
-      { id: 'cliff', label: 'The cliff', tool: 'jetpack', zone: [465, 625], start: [480, 510], end: [558, 594], x: 548, y: 145 },
+      { id: 'gap', label: 'The gap', tool: 'rope', span: 74, zone: [105, 235], start: [132, 144], end: [206, 218], x: 162, y: 247 },
+      { id: 'hill', label: 'The hill', tool: 'ladder', span: 100, zone: [265, 435], start: [290, 309], end: [390, 409], x: 349, y: 197 },
+      { id: 'cliff', label: 'The cliff', tool: 'jetpack', span: 82, zone: [465, 625], start: [480, 510], end: [562, 592], x: 548, y: 145 },
     ],
   },
 ];
