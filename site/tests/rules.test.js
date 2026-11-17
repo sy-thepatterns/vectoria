@@ -26,19 +26,20 @@ test('SHIFT composition applies operations in order', () => {
   assert.deepEqual(applyOperations(operations, point), transform('move', -20, transform('stretch', 50, point)));
 });
 
-test('TRACE accepts authored intervals and distinguishes wrong choices', () => {
+test('TRACE accepts anchored wave chains and distinguishes wrong choices', () => {
   for (const challenge of traceLevels) {
     const assignments = Object.fromEntries(challenge.obstacles.map(obstacle => {
-      const start = (obstacle.start[0] + obstacle.start[1]) / 2;
-      return [obstacle.id, { tool: obstacle.tool, start, end: start + obstacle.span }];
+      const [start, end] = obstacle.anchors;
+      return [obstacle.id, { tool: obstacle.tool, start, end }];
     }));
     assert.deepEqual(traceCheck(challenge, assignments), { ok: true });
     const obstacle = challenge.obstacles[0];
     assignments[obstacle.id].tool = 'invalid';
     assert.equal(traceCheck(challenge, assignments).reason, 'tool');
     assignments[obstacle.id].tool = obstacle.tool;
-    assignments[obstacle.id].end = assignments[obstacle.id].start + obstacle.span + 1;
-    assert.equal(traceCheck(challenge, assignments).reason, 'span');
+    assignments[obstacle.id].start = obstacle.anchors[0] + 1;
+    assert.equal(traceCheck(challenge, assignments).reason, 'anchor');
+    assignments[obstacle.id].start = obstacle.anchors[0];
     assignments[obstacle.id].end = null;
     assert.equal(traceCheck(challenge, assignments).reason, 'interval');
   }

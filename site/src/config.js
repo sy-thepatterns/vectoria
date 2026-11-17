@@ -22,37 +22,33 @@ export const shiftLevels = [
 ];
 
 export const traceTools = {
-  rope: { label: 'Rope', icon: '〰', profile: 'sine', height: 55, span: 74, colour: '#8ce8eb' },
-  ladder: { label: 'Ladder', icon: '▥', profile: 'triangle', height: 80, span: 100, colour: '#ffda92' },
-  jetpack: { label: 'Jetpack', icon: '✦', profile: 'square', height: 120, span: 82, colour: '#b8a0f5' },
+  rope: { label: 'Rope', icon: '〰', profile: 'sine', height: 55, colour: '#8ce8eb' },
+  ladder: { label: 'Ladder', icon: '▥', profile: 'triangle', height: 80, colour: '#ffda92' },
+  jetpack: { label: 'Jetpack', icon: '✦', profile: 'square', height: 120, colour: '#b8a0f5' },
 };
 
-// TRACE keeps each item's height, profile, and span fixed. Dragging changes only the interval start.
-// These remain authored game rules, not a physical simulation or a derivative test.
-export const traceLevels = [
-  {
-    id: 'trace-1', version: 2, difficulty: 'One interval',
-    obstacles: [
-      { id: 'gap', label: 'The gap', tool: 'rope', span: 74, zone: [105, 235], start: [121, 154], end: [195, 228], x: 162, y: 247 },
-    ],
-  },
-  {
-    id: 'trace-2', version: 2, difficulty: 'Two intervals',
-    obstacles: [
-      { id: 'gap', label: 'The gap', tool: 'rope', span: 74, zone: [105, 235], start: [121, 154], end: [195, 228], x: 162, y: 247 },
-      { id: 'hill', label: 'The hill', tool: 'ladder', span: 100, zone: [265, 435], start: [286, 316], end: [386, 416], x: 349, y: 197 },
-    ],
-  },
-  {
-    id: 'trace-3', version: 2, difficulty: 'Plan the route',
-    obstacles: [
-      { id: 'gap', label: 'The gap', tool: 'rope', span: 74, zone: [105, 235], start: [132, 144], end: [206, 218], x: 162, y: 247 },
-      { id: 'hill', label: 'The hill', tool: 'ladder', span: 100, zone: [265, 435], start: [290, 309], end: [390, 409], x: 349, y: 197 },
-      { id: 'cliff', label: 'The cliff', tool: 'jetpack', span: 82, zone: [465, 625], start: [480, 510], end: [562, 592], x: 548, y: 145 },
-    ],
-  },
+// Each obstacle owns an entry and landing anchor. A dropped profile is mapped across
+// that interval; the player combines the anchored profiles into one piecewise route.
+const anchoredJourney = [
+  { id: 'gap', order: 1, label: 'The valley', tool: 'rope', anchors: [105, 235], zone: [90, 245] },
+  { id: 'hill', order: 2, label: 'The high hill', tool: 'ladder', anchors: [255, 445], zone: [245, 455] },
+  { id: 'cliff', order: 3, label: 'The cliff', tool: 'jetpack', anchors: [463, 625], zone: [455, 640] },
 ];
 
+export const traceLevels = [
+  {
+    id: 'trace-1', version: 3, difficulty: 'Guided wave chain', showToolHint: true,
+    obstacles: anchoredJourney.slice(0, 2),
+  },
+  {
+    id: 'trace-2', version: 3, difficulty: 'Complete journey', showToolHint: true,
+    obstacles: anchoredJourney,
+  },
+  {
+    id: 'trace-3', version: 3, difficulty: 'Choose the chain', showToolHint: false,
+    obstacles: anchoredJourney,
+  },
+];
 export const battleLevels = [
   { id: 'battle-1', version: 2, difficulty: 'Result shown', enemy: { x: -1.5, y: .6 }, drift: { x: 0, y: 0 }, safe: { x: .5, y: 1.3 }, radius: .9, support: 'result' },
   { id: 'battle-2', version: 2, difficulty: 'Components only', enemy: { x: 1.3, y: -.8 }, drift: { x: -.5, y: .4 }, safe: { x: -.2, y: 1.1 }, radius: .8, support: 'components' },
