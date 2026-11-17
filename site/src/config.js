@@ -27,26 +27,26 @@ export const traceTools = {
   jetpack: { label: 'Jetpack', icon: '✦', profile: 'square', height: 120, colour: '#b8a0f5' },
 };
 
-// Each obstacle owns an entry and landing anchor. A dropped profile is mapped across
-// that interval; the player combines the anchored profiles into one piecewise route.
-const anchoredJourney = [
-  { id: 'gap', order: 1, label: 'The valley', tool: 'rope', anchors: [105, 235], zone: [90, 245] },
-  { id: 'hill', order: 2, label: 'The high hill', tool: 'ladder', anchors: [255, 445], zone: [245, 455] },
-  { id: 'cliff', order: 3, label: 'The cliff', tool: 'jetpack', anchors: [463, 625], zone: [455, 640] },
+// A wave may be positioned freely inside its hill's bounds. The clearance span is
+// the part of the terrain it must cover; defaults deliberately begin before the climb.
+const adjustableJourney = [
+  { id: 'small', order: 1, label: 'The small hill', tool: 'rope', clearance: [75, 195], bounds: [35, 250], defaultInterval: [55, 220], zone: [35, 205] },
+  { id: 'high', order: 2, label: 'The high hill', tool: 'ladder', clearance: [225, 455], bounds: [175, 500], defaultInterval: [205, 475], zone: [205, 460] },
+  { id: 'cliff', order: 3, label: 'The cliff hill', tool: 'jetpack', clearance: [475, 595], bounds: [420, 685], defaultInterval: [450, 625], zone: [460, 685] },
 ];
 
 export const traceLevels = [
   {
-    id: 'trace-1', version: 3, difficulty: 'Guided wave chain', showToolHint: true,
-    obstacles: anchoredJourney.slice(0, 2),
+    id: 'trace-1', version: 4, difficulty: 'Guided placement', showToolHint: true, showClearance: true,
+    obstacles: adjustableJourney,
   },
   {
-    id: 'trace-2', version: 3, difficulty: 'Complete journey', showToolHint: true,
-    obstacles: anchoredJourney,
+    id: 'trace-2', version: 4, difficulty: 'Adjust the intervals', showToolHint: true, showClearance: false,
+    obstacles: adjustableJourney,
   },
   {
-    id: 'trace-3', version: 3, difficulty: 'Choose the chain', showToolHint: false,
-    obstacles: anchoredJourney,
+    id: 'trace-3', version: 4, difficulty: 'Choose the chain', showToolHint: false, showClearance: false,
+    obstacles: adjustableJourney,
   },
 ];
 export const battleLevels = [

@@ -26,22 +26,37 @@ test('SHIFT composition applies operations in order', () => {
   assert.deepEqual(applyOperations(operations, point), transform('move', -20, transform('stretch', 50, point)));
 });
 
-test('TRACE accepts anchored wave chains and distinguishes wrong choices', () => {
+test('TRACE uses all three hills and reports interval collisions precisely', () => {
   for (const challenge of traceLevels) {
+    assert.equal(challenge.obstacles.length, 3);
     const assignments = Object.fromEntries(challenge.obstacles.map(obstacle => {
-      const [start, end] = obstacle.anchors;
+      const [start, end] = obstacle.defaultInterval;
       return [obstacle.id, { tool: obstacle.tool, start, end }];
     }));
     assert.deepEqual(traceCheck(challenge, assignments), { ok: true });
+
     const obstacle = challenge.obstacles[0];
+    assignments[obstacle.id].start = obstacle.clearance[0] + 1;
+    assert.equal(traceCheck(challenge, assignments).reason, 'late-start');
+
+    assignments[obstacle.id].start = obstacle.defaultInterval[0];
+    assignments[obstacle.id].end = obstacle.clearance[1] - 1;
+    assert.equal(traceCheck(challenge, assignments).reason, 'early-end');
+
+    assignments[obstacle.id].end = obstacle.defaultInterval[1];
     assignments[obstacle.id].tool = 'invalid';
     assert.equal(traceCheck(challenge, assignments).reason, 'tool');
+
     assignments[obstacle.id].tool = obstacle.tool;
-    assignments[obstacle.id].start = obstacle.anchors[0] + 1;
-    assert.equal(traceCheck(challenge, assignments).reason, 'anchor');
-    assignments[obstacle.id].start = obstacle.anchors[0];
+    assignments[obstacle.id].start = obstacle.bounds[0] - 1;
+    assert.equal(traceCheck(challenge, assignments).reason, 'bounds');
+
+    assignments[obstacle.id].start = obstacle.defaultInterval[0];
     assignments[obstacle.id].end = null;
     assert.equal(traceCheck(challenge, assignments).reason, 'interval');
+
+    delete assignments[obstacle.id];
+    assert.equal(traceCheck(challenge, assignments).reason, 'missing');
   }
 });
 

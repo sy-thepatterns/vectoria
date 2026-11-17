@@ -43,14 +43,22 @@ export function waveValue(profile, progress) {
 export function traceCheck(challenge, assignments) {
   for (const obstacle of challenge.obstacles) {
     const answer = assignments[obstacle.id];
-    if (!answer) return { ok: false, obstacle, reason: 'missing' };
-    if (answer.tool !== obstacle.tool) return { ok: false, obstacle, reason: 'tool' };
+    const [climb, clearGround] = obstacle.clearance;
+    if (!answer) return { ok: false, obstacle, reason: 'missing', collisionX: climb };
     if (!Number.isFinite(answer.start) || !Number.isFinite(answer.end) || answer.end <= answer.start) {
-      return { ok: false, obstacle, reason: 'interval' };
+      return { ok: false, obstacle, reason: 'interval', collisionX: climb };
     }
-    const [entry, landing] = obstacle.anchors;
-    if (Math.abs(answer.start - entry) > .001 || Math.abs(answer.end - landing) > .001) {
-      return { ok: false, obstacle, reason: 'anchor' };
+    if (answer.start < obstacle.bounds[0] || answer.end > obstacle.bounds[1]) {
+      return { ok: false, obstacle, reason: 'bounds', collisionX: clamp(answer.start, obstacle.bounds[0], obstacle.bounds[1]) };
+    }
+    if (answer.start > climb) {
+      return { ok: false, obstacle, reason: 'late-start', collisionX: climb };
+    }
+    if (answer.end < clearGround) {
+      return { ok: false, obstacle, reason: 'early-end', collisionX: answer.end };
+    }
+    if (answer.tool !== obstacle.tool) {
+      return { ok: false, obstacle, reason: 'tool', collisionX: climb };
     }
   }
   return { ok: true };
