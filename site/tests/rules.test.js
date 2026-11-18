@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { add, applyOperations, battleResult, profilePathY, shiftMatch, traceCheck, transform, waveValue } from '../src/rules.js';
+import { add, applyOperations, battleResult, connectedPathY, connectedTraceCheck, profilePathY, shiftMatch, traceCheck, transform, waveValue } from '../src/rules.js';
 import { shiftLevels, traceLevels, battleLevels } from '../src/config.js';
 
 test('all shift goals are reachable and a wrong card never passes', () => {
@@ -82,6 +82,24 @@ test('TRACE path geometry keeps triangle linear and square genuinely flat', () =
   assert.equal(profilePathY('square', .25, 100, 140, 120), -20);
   assert.equal(profilePathY('square', .75, 100, 140, 120), -20);
   assert.equal(profilePathY('square', 1, 100, 140, 120), 140);
+});
+
+test('TRACE connected pieces share exact endpoints and use their intended rules', () => {
+  assert.equal(connectedPathY('arc', 0, 280, 160, 35), 280);
+  assert.equal(connectedPathY('arc', 1, 280, 160, 35), 160);
+  assert.equal(connectedPathY('linear', .5, 160, 120, 0), 140);
+  assert.equal(connectedPathY('lift', 0, 120, 230, 55), 120);
+  assert.equal(connectedPathY('lift', 1, 120, 230, 55), 230);
+  assert.ok(connectedPathY('lift', .5, 120, 230, 55) < 175);
+
+  for (const challenge of traceLevels) {
+    const assignments = Object.fromEntries(challenge.obstacles.map(obstacle => [obstacle.id, obstacle.tool]));
+    assert.deepEqual(connectedTraceCheck(challenge, assignments), { ok: true });
+    delete assignments[challenge.obstacles[1].id];
+    assert.equal(connectedTraceCheck(challenge, assignments).reason, 'missing');
+    assignments[challenge.obstacles[1].id] = 'invalid';
+    assert.equal(connectedTraceCheck(challenge, assignments).reason, 'tool');
+  }
 });
 
 test('BATTLE vector addition is exact and each safe zone can be reached', () => {

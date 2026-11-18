@@ -22,13 +22,13 @@ export const shiftLevels = [
 ];
 
 export const traceTools = {
-  rope: { label: 'Rope', icon: '⌒', profile: 'sine', height: 55, colour: '#8ce8eb' },
-  ladder: { label: 'Ladder', icon: '△', profile: 'triangle', height: 135, colour: '#ffda92' },
-  jetpack: { label: 'Jetpack', icon: '⊓', profile: 'square', height: 120, colour: '#b8a0f5' },
+  rope: { label: 'Rope', icon: '⌒', profile: 'arc', height: 35, colour: '#8ce8eb' },
+  ladder: { label: 'Ladder', icon: '╱', profile: 'linear', height: 0, colour: '#ffda92' },
+  jetpack: { label: 'Jetpack', icon: '⌁', profile: 'lift', height: 55, colour: '#b8a0f5' },
 };
 
-// Each socket accepts one mathematical path piece. Its interval remains adjustable;
-// the three placed pieces combine into the route that the blob follows.
+// Each socket selects the rule between two shared nodes. Moving an interior node
+// changes both neighbouring pieces, so the finished piecewise route stays continuous.
 const piecewiseJourney = [
   { id: 'small', order: 1, label: 'section 1', tool: 'rope', socket: [135, 210], clearance: [75, 195], bounds: [35, 250], defaultInterval: [55, 220], zone: [35, 205] },
   { id: 'high', order: 2, label: 'section 2', tool: 'ladder', socket: [345, 140], clearance: [225, 455], bounds: [175, 500], defaultInterval: [205, 475], zone: [205, 460] },
@@ -37,15 +37,15 @@ const piecewiseJourney = [
 
 export const traceLevels = [
   {
-    id: 'trace-1', version: 5, difficulty: 'Guided pieces', showToolHint: true,
+    id: 'trace-1', version: 6, difficulty: 'Place the pieces', showToolHint: true,
     obstacles: piecewiseJourney,
   },
   {
-    id: 'trace-2', version: 5, difficulty: 'Adjust the domains', showToolHint: true,
+    id: 'trace-2', version: 6, difficulty: 'Move the joins', showToolHint: true,
     obstacles: piecewiseJourney,
   },
   {
-    id: 'trace-3', version: 5, difficulty: 'Build the path', showToolHint: false,
+    id: 'trace-3', version: 6, difficulty: 'Build without hints', showToolHint: false,
     obstacles: piecewiseJourney,
   },
 ];

@@ -53,6 +53,29 @@ export function profilePathY(profile, progress, startY, endY, height) {
   return chord - height * waveValue(profile, t);
 }
 
+export function connectedPathY(profile, progress, startY, endY, height) {
+  const t = clamp(progress, 0, 1);
+  const chord = startY + (endY - startY) * t;
+  if (profile === 'linear') return chord;
+  if (profile === 'arc') return chord - height * Math.sin(Math.PI * t);
+  if (profile === 'lift') {
+    const smoothstep = value => value * value * (3 - 2 * value);
+    const lift = t < .25 ? smoothstep(t / .25) : t > .75 ? smoothstep((1 - t) / .25) : 1;
+    return chord - height * lift;
+  }
+  throw new Error(`Unknown connected profile: ${profile}`);
+}
+
+export function connectedTraceCheck(challenge, assignments) {
+  for (let index = 0; index < challenge.obstacles.length; index++) {
+    const obstacle = challenge.obstacles[index], answer = assignments[obstacle.id];
+    if (!answer) return { ok: false, obstacle, index, reason: 'missing' };
+    const tool = typeof answer === 'string' ? answer : answer.tool;
+    if (tool !== obstacle.tool) return { ok: false, obstacle, index, reason: 'tool' };
+  }
+  return { ok: true };
+}
+
 export function traceCheck(challenge, assignments) {
   for (const obstacle of challenge.obstacles) {
     const answer = assignments[obstacle.id];
