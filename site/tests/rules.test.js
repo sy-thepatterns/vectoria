@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { add, applyOperations, battleResult, shiftMatch, traceCheck, transform, waveValue } from '../src/rules.js';
+import { add, applyOperations, battleResult, profilePathY, shiftMatch, traceCheck, transform, waveValue } from '../src/rules.js';
 import { shiftLevels, traceLevels, battleLevels } from '../src/config.js';
 
 test('all shift goals are reachable and a wrong card never passes', () => {
@@ -69,6 +69,19 @@ test('TRACE profiles have fixed endpoints and a normalized peak', () => {
   assert.equal(waveValue('square', 0), 0);
   assert.equal(waveValue('square', .5), 1);
   assert.equal(waveValue('square', 1), 0);
+});
+
+test('TRACE path geometry keeps triangle linear and square genuinely flat', () => {
+  assert.equal(profilePathY('triangle', 0, 100, 100, 80), 100);
+  assert.equal(profilePathY('triangle', .25, 100, 100, 80), 60);
+  assert.equal(profilePathY('triangle', .5, 100, 100, 80), 20);
+  assert.equal(profilePathY('triangle', .75, 100, 100, 80), 60);
+  assert.equal(profilePathY('triangle', 1, 100, 100, 80), 100);
+
+  assert.equal(profilePathY('square', 0, 100, 140, 120), 100);
+  assert.equal(profilePathY('square', .25, 100, 140, 120), -20);
+  assert.equal(profilePathY('square', .75, 100, 140, 120), -20);
+  assert.equal(profilePathY('square', 1, 100, 140, 120), 140);
 });
 
 test('BATTLE vector addition is exact and each safe zone can be reached', () => {

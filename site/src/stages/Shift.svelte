@@ -25,7 +25,6 @@
     s.selectAll('*').remove();
     s.attr('viewBox', `0 0 ${w} ${h}`);
     s.append('rect').attr('width', w).attr('height', h).attr('fill', '#102c3b');
-    s.append('circle').attr('cx', 680).attr('cy', 72).attr('r', 34).attr('fill', '#ecce8f');
 
     const lines = [];
     for (let i = -8; i <= 8; i++) lines.push([{x:i,y:-6},{x:i,y:6}], [{x:-9,y:i},{x:9,y:i}]);

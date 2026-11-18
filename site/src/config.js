@@ -22,31 +22,31 @@ export const shiftLevels = [
 ];
 
 export const traceTools = {
-  rope: { label: 'Rope', icon: '〰', profile: 'sine', height: 55, colour: '#8ce8eb' },
-  ladder: { label: 'Ladder', icon: '▥', profile: 'triangle', height: 80, colour: '#ffda92' },
-  jetpack: { label: 'Jetpack', icon: '✦', profile: 'square', height: 120, colour: '#b8a0f5' },
+  rope: { label: 'Rope', icon: '⌒', profile: 'sine', height: 55, colour: '#8ce8eb' },
+  ladder: { label: 'Ladder', icon: '△', profile: 'triangle', height: 135, colour: '#ffda92' },
+  jetpack: { label: 'Jetpack', icon: '⊓', profile: 'square', height: 120, colour: '#b8a0f5' },
 };
 
-// A wave may be positioned freely inside its hill's bounds. The clearance span is
-// the part of the terrain it must cover; defaults deliberately begin before the climb.
-const adjustableJourney = [
-  { id: 'small', order: 1, label: 'The small hill', tool: 'rope', clearance: [75, 195], bounds: [35, 250], defaultInterval: [55, 220], zone: [35, 205] },
-  { id: 'high', order: 2, label: 'The high hill', tool: 'ladder', clearance: [225, 455], bounds: [175, 500], defaultInterval: [205, 475], zone: [205, 460] },
-  { id: 'cliff', order: 3, label: 'The cliff hill', tool: 'jetpack', clearance: [475, 595], bounds: [420, 685], defaultInterval: [450, 625], zone: [460, 685] },
+// Each socket accepts one mathematical path piece. Its interval remains adjustable;
+// the three placed pieces combine into the route that the blob follows.
+const piecewiseJourney = [
+  { id: 'small', order: 1, label: 'section 1', tool: 'rope', socket: [135, 210], clearance: [75, 195], bounds: [35, 250], defaultInterval: [55, 220], zone: [35, 205] },
+  { id: 'high', order: 2, label: 'section 2', tool: 'ladder', socket: [345, 140], clearance: [225, 455], bounds: [175, 500], defaultInterval: [205, 475], zone: [205, 460] },
+  { id: 'cliff', order: 3, label: 'section 3', tool: 'jetpack', socket: [525, 92], clearance: [475, 595], bounds: [420, 685], defaultInterval: [450, 625], zone: [460, 685] },
 ];
 
 export const traceLevels = [
   {
-    id: 'trace-1', version: 4, difficulty: 'Guided placement', showToolHint: true, showClearance: true,
-    obstacles: adjustableJourney,
+    id: 'trace-1', version: 5, difficulty: 'Guided pieces', showToolHint: true,
+    obstacles: piecewiseJourney,
   },
   {
-    id: 'trace-2', version: 4, difficulty: 'Adjust the intervals', showToolHint: true, showClearance: false,
-    obstacles: adjustableJourney,
+    id: 'trace-2', version: 5, difficulty: 'Adjust the domains', showToolHint: true,
+    obstacles: piecewiseJourney,
   },
   {
-    id: 'trace-3', version: 4, difficulty: 'Choose the chain', showToolHint: false, showClearance: false,
-    obstacles: adjustableJourney,
+    id: 'trace-3', version: 5, difficulty: 'Build the path', showToolHint: false,
+    obstacles: piecewiseJourney,
   },
 ];
 export const battleLevels = [

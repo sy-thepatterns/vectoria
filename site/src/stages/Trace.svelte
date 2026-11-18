@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import * as d3 from 'd3';
   import { traceLevels, traceTools } from '../config.js';
-  import { clamp, traceCheck, waveValue } from '../rules.js';
+  import { clamp, profilePathY, traceCheck } from '../rules.js';
 
   let { feedback, complete } = $props();
   let world, level = $state(0), selected = $state('rope'), active = $state('small');
@@ -22,23 +22,42 @@
     return baseRoute.at(-1)[1];
   }
 
+  function pieceY(answer,x){
+    const tool=traceTools[answer.tool],width=Math.max(1,answer.end-answer.start);
+    return profilePathY(tool.profile,clamp((x-answer.start)/width,0,1),baselineY(answer.start),baselineY(answer.end),tool.height);
+  }
+
   function wavePoints(toolId,start,end){
-    const tool=traceTools[toolId],width=Math.max(1,end-start);
-    const xs=d3.range(start,end+2,Math.max(2,width/48));
+    const tool=traceTools[toolId],startY=baselineY(start),endY=baselineY(end);
+    if(tool.profile==='square'){
+      const topY=Math.min(startY,endY)-tool.height;
+      return[[start,startY],[start,topY],[end,topY],[end,endY]];
+    }
+    const width=Math.max(1,end-start),xs=d3.range(start,end+2,Math.max(2,width/64));
     if(xs.at(-1)!==end)xs.push(end);
-    return xs.map(x=>[x,baselineY(x)-tool.height*waveValue(tool.profile,clamp((x-start)/width,0,1))]);
+    return xs.map(x=>[x,profilePathY(tool.profile,(x-start)/width,startY,endY,tool.height)]);
+  }
+
+  function routeY(x){
+    let y=baselineY(x);
+    for(const answer of Object.values(assignments)){
+      if(x<answer.start||x>answer.end)continue;
+      y=Math.min(y,pieceY(answer,x));
+    }
+    return y;
   }
 
   function routePoints(stopX=685){
-    return d3.range(35,stopX+2,2).map(x=>{
-      let offset=0;
-      for(const answer of Object.values(assignments)){
-        if(x<answer.start||x>answer.end)continue;
-        const tool=traceTools[answer.tool],t=(x-answer.start)/(answer.end-answer.start);
-        offset=Math.max(offset,tool.height*waveValue(tool.profile,t));
+    return d3.range(35,stopX+2,2).map(x=>[x,routeY(x)]);
+  }
+
+  function firstTerrainCollision(){
+    for(const obstacle of challenge.obstacles){
+      for(let x=obstacle.clearance[0];x<=obstacle.clearance[1];x+=2){
+        if(routeY(x)>baselineY(x)-4)return{ok:false,obstacle,reason:'terrain',collisionX:x};
       }
-      return[x,baselineY(x)-offset];
-    });
+    }
+    return null;
   }
 
   function selectTool(toolId){
@@ -47,7 +66,7 @@
     const tool=traceTools[toolId],answer=assignments[activeObstacle.id];
     const[start,end]=answer?[answer.start,answer.end]:activeObstacle.defaultInterval;
     const peakX=(start+end)/2,peakY=baselineY(peakX)-tool.height;
-    feedback(`${tool.label}: ${tool.profile} profile, peak ${tool.height}. Drop it on a hill, then drag both endpoints.`);
+    feedback(`${tool.label}: ${tool.profile} piece, height ${tool.height}. Drop it into an empty circle, then adjust its interval.`);
     d3.select(world).select('#walker').interrupt().transition().duration(350).ease(d3.easeCubicOut)
       .attr('transform',`translate(${peakX} ${peakY})`)
       .transition().duration(350).ease(d3.easeCubicIn)
@@ -72,7 +91,7 @@
     const[start,end]=obstacle.defaultInterval;
     assignments={...assignments,[obstacle.id]:{tool:toolId,start,end}};
     active=obstacle.id;collision=null;walkerPosition=null;
-    feedback(`${traceTools[toolId].label} placed on ${obstacle.label}. Drag START and END until the wave covers the full hill.`,'success');
+    feedback(`${traceTools[toolId].label} added as piece ${obstacle.order}. Adjust START and END to choose its interval.`,'success');
   }
 
   function terrainDrop(event){
@@ -91,7 +110,7 @@
     else end=clamp(Math.round(value),start+minimumWidth,obstacle.bounds[1]);
     assignments={...assignments,[obstacleId]:{...answer,start,end}};
     active=obstacleId;collision=null;walkerPosition=null;
-    if(announce)feedback(`Wave ${obstacle.order}: START ${start}, END ${end}. Run the journey when it covers the climb and landing.`);
+    if(announce)feedback(`Piece ${obstacle.order}: START ${start}, END ${end}. Run the path when the coloured piece clears the terrain.`);
   }
 
   function drawBlob(s){
@@ -118,13 +137,29 @@
   }
 
   function collisionMessage(outcome){
-    const n=outcome.obstacle.order,name=outcome.obstacle.label;
-    if(outcome.reason==='missing')return `The blob ran into hill ${n}: ${name} has no wave yet. Drop an item there first.`;
-    if(outcome.reason==='late-start')return `The blob hit the front of hill ${n}. Drag START left so the wave begins before the climb.`;
-    if(outcome.reason==='early-end')return `The blob landed too early on hill ${n}. Drag END right until it clears the far side.`;
-    if(outcome.reason==='tool')return `The blob could not clear hill ${n} with that profile. Try the item shaped for ${name}.`;
-    if(outcome.reason==='bounds')return `Wave ${n} has left its terrain section. Move its endpoint back toward the hill.`;
-    return `Wave ${n} has an invalid interval. Keep START to the left of END.`;
+    const n=outcome.obstacle.order;
+    if(outcome.reason==='missing')return `The path stops at socket ${n}. Drop an item into that empty circle.`;
+    if(outcome.reason==='late-start')return `Piece ${n} begins too late. Drag START left so the path rises before the terrain.`;
+    if(outcome.reason==='early-end')return `Piece ${n} ends too early. Drag END right so the path reaches clear ground.`;
+    if(outcome.reason==='tool')return `Piece ${n} has the wrong shape for this section. Try a different item.`;
+    if(outcome.reason==='bounds')return `Piece ${n} has left its section. Move its endpoint back toward the drop circle.`;
+    if(outcome.reason==='terrain')return `The path still intersects the terrain in section ${n}. Reposition its interval so the coloured piece stays above the ground.`;
+    return `Piece ${n} has an invalid interval. Keep START to the left of END.`;
+  }
+
+  function drawSocket(s,obstacle,answer){
+    const[x,y]=obstacle.socket,tool=answer?traceTools[answer.tool]:null;
+    const socketColour=answer?tool.colour:(challenge.showToolHint?traceTools[obstacle.tool].colour:'#e5f7f1');
+    const g=s.append('g').attr('class','drop-socket').attr('transform',`translate(${x} ${y})`)
+      .style('cursor','pointer').on('click',()=>{active=obstacle.id});
+    g.append('circle').attr('r',24).attr('fill',answer?'#102a38ee':'#102a3855')
+      .attr('stroke',socketColour).attr('stroke-width',3)
+      .attr('stroke-dasharray',answer?null:'6 5');
+    g.append('text').attr('text-anchor','middle').attr('dy',7).attr('fill',socketColour)
+      .attr('font-size',23).attr('font-weight',900).text(answer?tool.icon:'');
+    g.append('circle').attr('cx',-18).attr('cy',-18).attr('r',9).attr('fill','#102a38').attr('stroke',socketColour);
+    g.append('text').attr('x',-18).attr('y',-14).attr('text-anchor','middle').attr('fill',socketColour)
+      .attr('font-size',10).attr('font-weight',900).text(obstacle.order);
   }
 
   function drawWorld(){
@@ -138,32 +173,14 @@
     const line=d3.line();
 
     for(const obstacle of challenge.obstacles){
-      const[clearStart,clearEnd]=obstacle.clearance,answer=assignments[obstacle.id];
-      const hill=d3.range(clearStart,clearEnd+2,3).map(x=>[x,baselineY(x)]);
-      s.append('path').attr('d',line(hill)).attr('fill','none')
-        .attr('stroke',active===obstacle.id?'#ffda92':'#d9f5ec')
-        .attr('stroke-width',challenge.showClearance?4:2)
-        .attr('stroke-dasharray',answer?null:'7 6').attr('opacity',answer ? .45 : .9).attr('pointer-events','none');
-      s.append('text').attr('x',(clearStart+clearEnd)/2).attr('y',Math.min(...hill.map(point=>point[1]))-14)
-        .attr('text-anchor','middle').attr('fill','#f4fbf5').attr('font-size',12).attr('font-weight',800)
-        .text(answer?`${obstacle.order} · ${obstacle.label.toUpperCase()}`:`DROP WAVE ${obstacle.order} · ${obstacle.label.toUpperCase()}`);
+      const answer=assignments[obstacle.id];
+      drawSocket(s,obstacle,answer);
+      if(!answer)continue;
 
-      if(!answer){
-        if(challenge.showToolHint){
-          const expected=traceTools[obstacle.tool];
-          s.append('text').attr('x',(clearStart+clearEnd)/2).attr('y',Math.max(baselineY(clearStart),baselineY(clearEnd))+40)
-            .attr('text-anchor','middle').attr('fill',expected.colour).attr('font-size',10).attr('font-weight',800)
-            .text(`TRY ${expected.label.toUpperCase()}`);
-        }
-        continue;
-      }
-
-      const tool=traceTools[answer.tool],points=wavePoints(answer.tool,answer.start,answer.end),group=s.append('g').attr('class','adjustable-wave');
+      const tool=traceTools[answer.tool],points=wavePoints(answer.tool,answer.start,answer.end);
+      const group=s.append('g').attr('class','adjustable-piece');
       group.append('path').attr('d',line(points)).attr('fill','none').attr('stroke',tool.colour).attr('stroke-width',8)
-        .attr('stroke-linecap','round').style('cursor','pointer').on('click',()=>active=obstacle.id);
-      const centre=(answer.start+answer.end)/2,peakY=Math.min(...points.map(point=>point[1]));
-      group.append('g').attr('transform',`translate(${centre} ${peakY-20})`).attr('pointer-events','none')
-        .call(g=>{g.append('rect').attr('x',-32).attr('y',-12).attr('width',64).attr('height',22).attr('rx',11).attr('fill','#102a38dd').attr('stroke',tool.colour);g.append('text').attr('text-anchor','middle').attr('dy',4).attr('fill',tool.colour).attr('font-size',10).attr('font-weight',900).text(`${obstacle.order} · ${tool.label.toUpperCase()}`)});
+        .attr('stroke-linejoin','round').attr('stroke-linecap','round').style('cursor','pointer').on('click',()=>active=obstacle.id);
       waveHandle(s,obstacle,answer,'start');
       waveHandle(s,obstacle,answer,'end');
     }
@@ -177,7 +194,7 @@
     const completed=challenge.obstacles.filter(obstacle=>assignments[obstacle.id]).length;
     s.append('g').attr('transform','translate(18 20)').call(g=>{
       g.append('rect').attr('width',148).attr('height',28).attr('rx',14).attr('fill','#102a38dd').attr('stroke','#8ce8eb');
-      g.append('text').attr('x',74).attr('y',18).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',11).attr('font-weight',900).text(`JOURNEY ${completed} / 3 WAVES`);
+      g.append('text').attr('x',74).attr('y',18).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',11).attr('font-weight',900).text(`PATH ${completed} / 3 PIECES`);
     });
     drawBlob(s);
   }
@@ -185,7 +202,8 @@
   function play(){
     if(running)return;
     collision=null;walkerPosition=null;drawWorld();
-    const outcome=traceCheck(challenge,assignments);
+    let outcome=traceCheck(challenge,assignments);
+    if(outcome.ok)outcome=firstTerrainCollision()||outcome;
     const stopX=outcome.ok?685:outcome.collisionX;
     const points=routePoints(stopX),last=points.at(-1);
     const path=d3.select(world).append('path').attr('d',d3.line()(points)).attr('fill','none').attr('stroke','none'),node=path.node();
@@ -202,9 +220,9 @@
           feedback(collisionMessage(outcome));
         }else if(level<traceLevels.length-1){
           level++;assignments={};active=traceLevels[level].obstacles[0].id;collision=null;walkerPosition=null;
-          feedback('Journey complete! The same three hills remain, but the placement guidance is reduced.','success');
+          feedback('Path complete! Build the same three-piece function again with less guidance.','success');
         }else{
-          feedback('TRACE complete! The blob cleared all three hills using your combined wave intervals.','success');complete();
+          feedback('TRACE complete! The blob followed your three-piece function across the terrain.','success');complete();
         }
       });
   }
@@ -212,10 +230,10 @@
   function clearAll(){if(!running){assignments={};active=challenge.obstacles[0].id;collision=null;walkerPosition=null}}
   function hint(){
     const obstacle=activeObstacle,answer=assignments[obstacle.id];
-    if(!answer){feedback(`Drop ${traceTools[obstacle.tool].label} onto hill ${obstacle.order}, then adjust its endpoints.`);return}
-    if(answer.start>obstacle.clearance[0])feedback(`Wave ${obstacle.order} starts on the slope. Move START left, before the climb.`);
-    else if(answer.end<obstacle.clearance[1])feedback(`Wave ${obstacle.order} ends on the terrain. Move END right, past the landing.`);
-    else feedback(`Wave ${obstacle.order} covers the hill. Check that its item profile matches the terrain.`);
+    if(!answer){feedback(`Drop ${traceTools[obstacle.tool].label} into empty socket ${obstacle.order}.`);return}
+    if(answer.start>obstacle.clearance[0])feedback(`Piece ${obstacle.order} starts on the slope. Move START left.`);
+    else if(answer.end<obstacle.clearance[1])feedback(`Piece ${obstacle.order} ends on the terrain. Move END right.`);
+    else feedback(`Piece ${obstacle.order} covers its section. Check that its function shape fits the terrain.`);
   }
   $effect(()=>{assignments;active;level;collision;walkerPosition;drawWorld()});
   onMount(drawWorld);
@@ -223,31 +241,36 @@
 
 <div class="game-grid">
   <div class="viewport terrain drop-terrain">
-    <svg bind:this={world} role="img" aria-label="Three hills with adjustable wave start and end handles"
+    <svg bind:this={world} role="img" aria-label="A piecewise path built by dropping three items into empty circles"
       ondragover={event=>event.preventDefault()} ondrop={terrainDrop}></svg>
   </div>
   <div class="control-panel">
     <span class="eyebrow">DIFFICULTY {level+1} · {challenge.difficulty} · {level+1} / {traceLevels.length}</span>
-    <h3>Clear all three hills.</h3>
-    <p>Drag one item onto each hill. Then drag its <b>START</b> and <b>END</b> handles so the wave begins before the climb and finishes after the landing.</p>
+    <h3>Build one path from three pieces.</h3>
+    <p>Drop an item into each empty circle. Each item creates one function piece; drag <b>START</b> and <b>END</b> to choose where that piece applies.</p>
     <div class="tool-list" role="group" aria-label="Draggable movement profiles">
       {#each Object.entries(traceTools) as [id,tool]}
         <button class="choice-card trace-tool" class:active={selected===id} style={`--tool-colour:${tool.colour}`}
           draggable="true" ondragstart={event=>startToolDrag(event,id)} onclick={()=>selectTool(id)} aria-pressed={selected===id}>
-          <span class="tool-icon">{tool.icon}</span><span><b>{tool.label}</b><small>{tool.profile} wave · peak {tool.height}</small></span>
+          <span class="tool-icon">{tool.icon}</span><span><b>{tool.label}</b><small>{tool.profile} piece · height {tool.height}</small></span>
         </button>
       {/each}
     </div>
-    <div class="interval-help"><b>Place, adjust, run</b><span>The coloured wave is your route. Its two round handles move independently; failed runs stop exactly where the blob meets the terrain.</span></div>
+    <div class="interval-help"><b>Your piecewise path</b><span>Each item defines one formula on an interval [START, END]. Together, the three coloured pieces form f(x).</span>
+      {#each challenge.obstacles as obstacle}
+        {@const answer=assignments[obstacle.id]}
+        <span><b>f{obstacle.order}(x)</b> · {answer ? `${traceTools[answer.tool].profile} on [${Math.round(answer.start)}, ${Math.round(answer.end)}]` : 'empty drop circle'}</span>
+      {/each}
+    </div>
     <div class="placements">
       {#each challenge.obstacles as obstacle}
         {@const answer=assignments[obstacle.id]}
-        <button class:active={active===obstacle.id} onclick={()=>active=obstacle.id}>{obstacle.order}. {obstacle.label}: <b>{answer?traceTools[answer.tool].label:'empty'}</b></button>
+        <button class:active={active===obstacle.id} onclick={()=>active=obstacle.id}>Piece {obstacle.order}: <b>{answer?traceTools[answer.tool].label:'empty'}</b></button>
       {/each}
     </div>
     {#if activeAnswer}
       <div class="interval-help" style={`--tool-colour:${traceTools[activeAnswer.tool].colour}`}>
-        <b>Adjust wave {activeObstacle.order}</b>
+        <b>Adjust piece {activeObstacle.order}</b>
         <label>START · {Math.round(activeAnswer.start)}
           <input type="range" min={activeObstacle.bounds[0]} max={activeAnswer.end-minimumWidth} value={activeAnswer.start}
             oninput={event=>updateEndpoint(activeObstacle.id,'start',+event.currentTarget.value)} onchange={event=>updateEndpoint(activeObstacle.id,'start',+event.currentTarget.value,true)} />
@@ -258,8 +281,8 @@
         </label>
       </div>
     {:else}
-      <button class="quiet place-accessible" disabled={running} onclick={()=>placeWave(activeObstacle,selected)}>Place selected item on hill {activeObstacle.order}</button>
+      <button class="quiet place-accessible" disabled={running} onclick={()=>placeWave(activeObstacle,selected)}>Place selected item in socket {activeObstacle.order}</button>
     {/if}
-    <div class="actions"><button class="primary" disabled={running} onclick={play}>Run the journey ↗</button><button class="quiet" disabled={running} onclick={clearAll}>Clear waves</button><button class="quiet" onclick={hint}>A little hint</button></div>
+    <div class="actions"><button class="primary" disabled={running} onclick={play}>Run the path ↗</button><button class="quiet" disabled={running} onclick={clearAll}>Clear path</button><button class="quiet" onclick={hint}>A little hint</button></div>
   </div>
 </div>

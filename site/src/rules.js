@@ -40,6 +40,19 @@ export function waveValue(profile, progress) {
   throw new Error(`Unknown wave profile: ${profile}`);
 }
 
+// Screen-space y for one mathematical path piece. Sine and triangle sit on the
+// straight chord between their endpoints; square uses one genuinely flat plateau.
+export function profilePathY(profile, progress, startY, endY, height) {
+  const t = clamp(progress, 0, 1);
+  if (profile === 'square') {
+    if (t === 0) return startY;
+    if (t === 1) return endY;
+    return Math.min(startY, endY) - height;
+  }
+  const chord = startY + (endY - startY) * t;
+  return chord - height * waveValue(profile, t);
+}
+
 export function traceCheck(challenge, assignments) {
   for (const obstacle of challenge.obstacles) {
     const answer = assignments[obstacle.id];
