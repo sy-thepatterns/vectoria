@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { add, applyOperations, battleResult, localizedPulseValue, pulseTraceCheck, shiftMatch, transform, waveValue } from '../src/rules.js';
+import { add, applyOperations, battleResult, localizedPulseValue, periodicWaveValue, pulseTraceCheck, shiftMatch, transform, waveValue } from '../src/rules.js';
 import { shiftLevels, traceLevels, battleLevels } from '../src/config.js';
 
 test('all shift goals are reachable and a wrong card never passes', () => {
@@ -27,20 +27,26 @@ test('TRACE accepts complete pulse parameters and diagnoses invalid waves', () =
   for (const c of traceLevels) {
     const assignments = Object.fromEntries(c.obstacles.map(o => [o.id, {
       tool: o.tool,
-      center: o.socket[0], width: 150, amplitude: 100,
+      frequency: 2, phase: 90, amplitude: 50,
     }]));
     assert.deepEqual(pulseTraceCheck(c, assignments), { ok: true });
     const first = c.obstacles[0].id;
     assignments[first].tool = 'invalid'; assert.equal(pulseTraceCheck(c, assignments).reason, 'tool');
-    assignments[first].tool = c.obstacles[0].tool; assignments[first].width = 0;
+    assignments[first].tool = c.obstacles[0].tool; assignments[first].frequency = 0;
     assert.equal(pulseTraceCheck(c, assignments).reason, 'parameters');
     delete assignments[first]; assert.equal(pulseTraceCheck(c, assignments).reason, 'missing');
   }
 });
 test('TRACE difficulty progresses from one wave to two and then four', () => {
   assert.deepEqual(traceLevels.map(level => level.obstacles.length), [1, 2, 4]);
-  assert.deepEqual(traceLevels.map(level => level.collisionZones.length), [1, 1, 3]);
-  assert.ok(traceLevels.every(level => level.startX < level.finishX));
+  assert.ok(traceLevels.every(level => level.startX === 35 && level.finishX === 685));
+});
+test('periodic TRACE waves repeat across the full domain', () => {
+  for (const profile of ['sine', 'triangle', 'smooth-square']) {
+    assert.ok(Math.abs(periodicWaveValue(profile, .13) - periodicWaveValue(profile, 1.13)) < 1e-12);
+    assert.ok(periodicWaveValue(profile, .25) > .99);
+    assert.ok(periodicWaveValue(profile, .75) < -.99);
+  }
 });
 test('localized pulses are bounded, normalized, and mathematically distinct', () => {
   for (const profile of ['sine', 'triangle', 'smooth-square']) {

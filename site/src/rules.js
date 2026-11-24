@@ -55,13 +55,24 @@ export function localizedPulseValue(profile, progress) {
   throw new Error(`Unknown localized pulse profile: ${profile}`);
 }
 
+export function periodicWaveValue(profile, cycles) {
+  const angle = 2 * Math.PI * cycles;
+  if (profile === 'sine') return Math.sin(angle);
+  if (profile === 'triangle') return 2 / Math.PI * Math.asin(Math.sin(angle));
+  if (profile === 'smooth-square') return Math.tanh(4 * Math.sin(angle)) / Math.tanh(4);
+  throw new Error(`Unknown periodic wave profile: ${profile}`);
+}
+
 export function pulseTraceCheck(challenge, assignments) {
   for (let index = 0; index < challenge.obstacles.length; index++) {
     const obstacle = challenge.obstacles[index], answer = assignments[obstacle.id];
     if (!answer) return { ok: false, obstacle, index, reason: 'missing' };
     if (answer.tool !== obstacle.tool) return { ok: false, obstacle, index, reason: 'tool' };
-    if (![answer.center, answer.width, answer.amplitude].every(Number.isFinite)
-      || answer.width <= 0 || answer.amplitude <= 0) {
+    const localized = [answer.center, answer.width, answer.amplitude].every(Number.isFinite)
+      && answer.width > 0 && answer.amplitude > 0;
+    const periodic = [answer.frequency, answer.phase, answer.amplitude].every(Number.isFinite)
+      && answer.frequency > 0 && answer.amplitude > 0;
+    if (!localized && !periodic) {
       return { ok: false, obstacle, index, reason: 'parameters' };
     }
   }
