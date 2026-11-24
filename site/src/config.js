@@ -31,7 +31,6 @@ const sineA = { id: 'sine-a', tool: 'rope' };
 const guidedWave = { id: 'guided-wave', tool: 'any' };
 const triangleA = { id: 'triangle-a', tool: 'ladder' };
 const squareA = { id: 'square-a', tool: 'jetpack' };
-const sineB = { id: 'sine-b', tool: 'rope' };
 
 // Every component is periodic across the complete terrain. Later levels add
 // more full-width components; they never assign one pulse to one hill.
@@ -47,9 +46,9 @@ export const traceLevels = [
     obstacles: [sineA, triangleA],
   },
   {
-    id: 'trace-3', version: 9, difficulty: 'Combine four waves', showToolHint: false,
-    instruction: 'Build a four-wave superposition.', startX: 35, finishX: 685, baseline: 225,
-    obstacles: [sineA, triangleA, squareA, sineB],
+    id: 'trace-3', version: 10, difficulty: 'Combine three waves', showToolHint: false,
+    instruction: 'Build a three-wave superposition.', startX: 35, finishX: 685, baseline: 210,
+    obstacles: [sineA, triangleA, squareA],
   },
 ];
 

@@ -9,7 +9,7 @@
   const presets=[
     [{amplitude:35,frequency:2.5,phase:0}],
     [{amplitude:26,frequency:3.69,phase:188},{amplitude:72,frequency:1,phase:194}],
-    [{amplitude:48,frequency:3.63,phase:250},{amplitude:29,frequency:1.46,phase:96},{amplitude:11,frequency:3.97,phase:31},{amplitude:47,frequency:.58,phase:294}]
+    [{amplitude:37,frequency:1.5,phase:79},{amplitude:21,frequency:3.65,phase:63},{amplitude:83,frequency:.51,phase:336}]
   ];
   let world,level=$state(0),selectedTool=$state('rope'),selectedWave=$state(0);
   let assignments=$state({}),running=$state(false),collision=$state(null),walker=$state(null);
@@ -116,8 +116,8 @@
     const path=d3.select(world).append('path').attr('d',d3.line()(pts)).attr('fill','none').attr('stroke','none'),node=path.node();running=true;
     d3.select(world).select('#walker').raise().transition().duration(Math.max(1200,(stop-35)*4)).ease(d3.easeLinear).attrTween('transform',()=>t=>{const p=node.getPointAtLength(t*node.getTotalLength());return`translate(${p.x} ${p.y-19})`}).on('end',()=>{path.remove();running=false;
       if(!outcome.ok){walker={x:last[0],y:last[1]};collision={x:last[0],y:outcome.collisionY??terrainY(last[0])};selectedWave=outcome.index;draw();feedback(message(outcome))}
-      else if(level<traceLevels.length-1){level++;assignments={};selectedWave=0;collision=null;walker=null;feedback(level===1?'One wave tuned. Now watch two full-width waves add together.':'Two waves combined. Now mix four components into one route.','success')}
-      else{feedback('TRACE complete! Four periodic waves superposed into one terrain-clearing route.','success');complete()}
+      else if(level<traceLevels.length-1){level++;assignments={};selectedWave=0;collision=null;walker=null;feedback(level===1?'One wave tuned. Now watch two full-width waves add together.':'Two waves combined. Now mix three different shapes into one route.','success')}
+      else{feedback('TRACE complete! Three periodic waves superposed into one terrain-clearing route.','success');complete()}
     });
   }
   function hint(){

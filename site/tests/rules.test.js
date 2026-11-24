@@ -39,9 +39,28 @@ test('TRACE accepts complete pulse parameters and diagnoses invalid waves', () =
     delete assignments[first]; assert.equal(pulseTraceCheck(c, assignments).reason, 'missing');
   }
 });
-test('TRACE difficulty progresses from one wave to two and then four', () => {
-  assert.deepEqual(traceLevels.map(level => level.obstacles.length), [1, 2, 4]);
+test('TRACE difficulty progresses from one wave to two and then three', () => {
+  assert.deepEqual(traceLevels.map(level => level.obstacles.length), [1, 2, 3]);
   assert.ok(traceLevels.every(level => level.startX === 35 && level.finishX === 685));
+});
+test('the three-wave final target clears the authored terrain', () => {
+  const terrain = [[35,294],[90,270],[130,260],[170,270],[220,300],[260,275],[300,240],[349,197],[410,235],[463,295],[486,295],[486,145],[530,145],[575,250],[630,235],[685,225]];
+  const settings = [
+    ['sine',37,1.5,79], ['triangle',21,3.65,63], ['smooth-square',83,.51,336],
+  ];
+  const terrainY = x => {
+    for (let i = 1; i < terrain.length; i++) {
+      const [x1,y1] = terrain[i-1], [x2,y2] = terrain[i];
+      if (x <= x2) return y1 + (y2-y1) * (x-x1) / (x2-x1);
+    }
+    return terrain.at(-1)[1];
+  };
+  for (let x = 35; x <= 685; x++) {
+    const u = (x-35)/650;
+    const waveY = 210-settings.reduce((sum,[profile,amplitude,frequency,phase]) =>
+      sum+amplitude*periodicWaveValue(profile,frequency*u+phase/360),0);
+    assert.ok(waveY <= terrainY(x)+1);
+  }
 });
 test('guided TRACE accepts every waveform on the same terrain', () => {
   const challenge = traceLevels[0], slot = challenge.obstacles[0];
