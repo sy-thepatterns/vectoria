@@ -5,24 +5,40 @@
   import { clamp, periodicWaveValue, pulseTraceCheck } from '../rules.js';
 
   let { feedback, complete } = $props();
-  const terrain=[[35,294],[90,270],[130,260],[170,270],[220,300],[260,275],[300,240],[349,197],[410,235],[463,295],[486,295],[486,145],[530,145],[575,250],[630,235],[685,225]];
   const presets=[
     [{amplitude:35,frequency:2.5,phase:0}],
     [{amplitude:26,frequency:3.69,phase:188},{amplitude:72,frequency:1,phase:194}],
     [{amplitude:37,frequency:1.5,phase:79},{amplitude:21,frequency:3.65,phase:63},{amplitude:83,frequency:.51,phase:336}]
   ];
+  const targets=[
+    [{amplitude:55,frequency:3,phase:0}],
+    [{amplitude:26,frequency:3.69,phase:188},{amplitude:72,frequency:1,phase:194}],
+    [{amplitude:37,frequency:1.5,phase:79},{amplitude:21,frequency:3.65,phase:63},{amplitude:83,frequency:.51,phase:336}]
+  ];
+  const profiles=['sine','triangle','smooth-square'];
   let world,level=$state(0),selectedTool=$state('rope'),selectedWave=$state(0);
   let assignments=$state({}),running=$state(false),collision=$state(null),walker=$state(null);
   const challenge=$derived(traceLevels[level]);
   const active=$derived(assignments[challenge.obstacles[selectedWave]?.id]);
+
+  function profileOrders(count,prefix=[]){
+    if(prefix.length===count)return[prefix];
+    return profiles.flatMap(profile=>prefix.includes(profile)?[]:profileOrders(count,[...prefix,profile]));
+  }
+  function targetEnvelopeY(x){
+    const u=(x-challenge.startX)/(challenge.finishX-challenge.startX);
+    return Math.max(...profileOrders(challenge.obstacles.length).map(order=>
+      challenge.baseline-targets[level].reduce((sum,item,index)=>
+        sum+item.amplitude*periodicWaveValue(order[index],item.frequency*u+item.phase/360),0)
+    ))+10;
+  }
 
   function terrainY(x){
     if(level===0){
       const u=(clamp(x,challenge.startX,challenge.finishX)-challenge.startX)/(challenge.finishX-challenge.startX);
       return 280-40*Math.max(0,Math.sin(2*Math.PI*3*u));
     }
-    for(let i=1;i<terrain.length;i++){const[x1,y1]=terrain[i-1],[x2,y2]=terrain[i];if(x<=x2)return y1+(y2-y1)*(x-x1)/(x2-x1)}
-    return terrain.at(-1)[1];
+    return targetEnvelopeY(clamp(x,challenge.startX,challenge.finishX));
   }
   function waveName(profile){return profile==='sine'?'sine wave':profile==='triangle'?'triangle wave':'smooth square wave'}
   function value(item,x){
@@ -32,11 +48,15 @@
   function componentY(item,x){return challenge.baseline-value(item,x)}
   function combinedY(x){return challenge.baseline-Object.values(assignments).reduce((sum,item)=>sum+value(item,x),0)}
   function points(fn,start=challenge.startX,end=challenge.finishX){return d3.range(start,end+2,2).map(x=>[x,fn(x)])}
+  function allWavesPlaced(){return challenge.obstacles.every(slot=>assignments[slot.id])}
 
   function selectTool(id){if(!running){selectedTool=id;feedback(`${traceTools[id].label} creates a full-width ${waveName(traceTools[id].profile)}.`)}}
   function dragTool(event,id){selectTool(id);event.dataTransfer.effectAllowed='copy';event.dataTransfer.setData('text/plain',id)}
   function place(index,tool){
     if(running)return;const slot=challenge.obstacles[index];
+    if(challenge.uniqueTools&&Object.entries(assignments).some(([id,item])=>id!==slot.id&&item.tool===tool)){
+      feedback(`${traceTools[tool].label} is already in the mixer. Choose a different wave shape.`);return;
+    }
     assignments={...assignments,[slot.id]:{tool,...presets[level][index]}};
     selectedWave=index;collision=null;walker=null;
     feedback(`Wave ${index+1} now spans the whole terrain. Tune its amplitude, frequency, and phase.`,'success');
@@ -54,7 +74,11 @@
   }
   function reset(){if(!running){assignments={};selectedWave=0;collision=null;walker=null;feedback('The wave mixer has been reset.')}}
   function firstBlobTerrainCollision(){
-    for(let x=challenge.startX;x<=challenge.finishX;x+=2){
+    const startY=combinedY(challenge.startX),groundY=terrainY(challenge.startX);
+    if(startY>groundY+4)return{ok:false,index:0,obstacle:challenge.obstacles[0],reason:'start-terrain',collisionX:challenge.startX,collisionY:groundY};
+    // The blob launches from the wave endpoint. Ignore tiny endpoint/tangent
+    // mismatches during the first 24 px, then apply ordinary collision.
+    for(let x=challenge.startX+24;x<=challenge.finishX;x+=2){
       if(combinedY(x)>terrainY(x)+1){
         const index=challenge.obstacles.reduce((best,slot,next)=>{
           const a=assignments[challenge.obstacles[best].id],b=assignments[slot.id];
@@ -69,6 +93,8 @@
     if(outcome.reason==='missing')return`Wave ${outcome.index+1} is empty. Add the required wave first.`;
     if(outcome.reason==='tool')return`Wave ${outcome.index+1} needs a different waveform.`;
     if(outcome.reason==='parameters')return`Wave ${outcome.index+1} has invalid settings.`;
+    if(outcome.reason==='duplicate')return'Use different waveform shapes so each component contributes something new.';
+    if(outcome.reason==='start-terrain')return'The wave starts inside the terrain. Lift its left endpoint slightly; an exact ground match is not required.';
     return`The blob touched terrain near x = ${Math.round(outcome.collisionX)}. Tune amplitude, frequency, or phase, then try again.`;
   }
   function handleX(item){
@@ -77,7 +103,7 @@
     return challenge.startX+clamp(u,.08,.92)*(challenge.finishX-challenge.startX);
   }
   function drawBlob(s){
-    const p=walker||{x:challenge.startX,y:terrainY(challenge.startX)},g=s.append('g').attr('id','walker').attr('transform',`translate(${p.x} ${p.y-19})`);
+    const p=walker||{x:challenge.startX,y:allWavesPlaced()?combinedY(challenge.startX):terrainY(challenge.startX)},g=s.append('g').attr('id','walker').attr('transform',`translate(${p.x} ${p.y-19})`);
     g.append('ellipse').attr('rx',21).attr('ry',19).attr('fill','#ffa3c4').attr('stroke','white').attr('stroke-width',2);
     g.selectAll('circle').data([-7,7]).join('circle').attr('cx',d=>d).attr('cy',-3).attr('r',3).attr('fill','#1c2c37');
     g.append('path').attr('d','M-9 16 L-12 27 M9 16 L12 27').attr('stroke','#ffa3c4').attr('stroke-width',4);
@@ -101,6 +127,8 @@
     const ground=line(d3.range(0,722,2).map(x=>[x,terrainY(x)]));
     s.append('path').attr('d',`${ground} L720 400 L0 400Z`).attr('fill','#6fa67d').attr('stroke','#c3e2a6').attr('stroke-width',4);
     if(level===0)[89,306,522].forEach((x,index)=>s.append('text').attr('x',x).attr('y',terrainY(x)-12).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',9).attr('font-weight',900).text(`REPEAT ${index+1}`));
+    if(level===1)s.append('text').attr('x',360).attr('y',48).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',10).attr('font-weight',900).text('BROAD SHAPE + SMALL RIPPLE');
+    if(level===2)s.append('text').attr('x',360).attr('y',48).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',10).attr('font-weight',900).text('MAKE THE WHITE SUM ECHO THIS CONTOUR');
     challenge.obstacles.forEach((slot,index)=>{const item=assignments[slot.id];if(!item)return;
       s.append('path').attr('d',line(points(x=>componentY(item,x)))).attr('fill','none').attr('stroke',traceTools[item.tool].colour).attr('stroke-width',5).attr('opacity',.55).attr('pointer-events','none');drawHandle(s,index,item);
     });
@@ -121,10 +149,10 @@
     });
   }
   function hint(){
-    const missing=challenge.obstacles.findIndex(slot=>!assignments[slot.id]);if(missing>=0){feedback(`Add the ${waveName(traceTools[challenge.obstacles[missing].tool].profile)} as wave ${missing+1}.`);return}
+    const missing=challenge.obstacles.findIndex(slot=>!assignments[slot.id]);if(missing>=0){feedback(challenge.obstacles[missing].tool==='any'?`Choose an unused wave shape for wave ${missing+1}.`:`Add the ${waveName(traceTools[challenge.obstacles[missing].tool].profile)} as wave ${missing+1}.`);return}
     const wrong=challenge.obstacles.findIndex(slot=>assignments[slot.id].tool!==slot.tool);if(wrong>=0){feedback(`Wave ${wrong+1} needs the ${waveName(traceTools[challenge.obstacles[wrong].tool].profile)}.`);return}
     if(level===0)feedback('Count the three equal hills: try frequency 3. Keep phase at 0°, then raise amplitude toward 55.');
-    else feedback('The thick white route is the sum. Adjust the selected component where the white curve meets terrain.');
+    else feedback(level===1?'The broad component is close. Make small frequency or phase adjustments until the white sum follows the terrain.':'Settings begin near the target. Select the colour that differs most from the terrain contour and make a small adjustment.');
   }
   $effect(()=>{assignments;level;selectedWave;collision;walker;draw()});
   onMount(draw);

@@ -27,10 +27,10 @@ export const traceTools = {
   jetpack: { label: 'Jetpack', icon: '▔', profile: 'smooth-square', colour: '#b8a0f5' },
 };
 
-const sineA = { id: 'sine-a', tool: 'rope' };
 const guidedWave = { id: 'guided-wave', tool: 'any' };
-const triangleA = { id: 'triangle-a', tool: 'ladder' };
-const squareA = { id: 'square-a', tool: 'jetpack' };
+const mixA = { id: 'mix-a', tool: 'any' };
+const mixB = { id: 'mix-b', tool: 'any' };
+const mixC = { id: 'mix-c', tool: 'any' };
 
 // Every component is periodic across the complete terrain. Later levels add
 // more full-width components; they never assign one pulse to one hill.
@@ -41,14 +41,14 @@ export const traceLevels = [
     obstacles: [guidedWave],
   },
   {
-    id: 'trace-2', version: 9, difficulty: 'Combine two waves', showToolHint: true,
+    id: 'trace-2', version: 11, difficulty: 'Combine two waves', showToolHint: false, uniqueTools: true,
     instruction: 'Superpose two full-width waves.', startX: 35, finishX: 685, baseline: 210,
-    obstacles: [sineA, triangleA],
+    obstacles: [mixA, mixB],
   },
   {
-    id: 'trace-3', version: 10, difficulty: 'Combine three waves', showToolHint: false,
+    id: 'trace-3', version: 11, difficulty: 'Combine three waves', showToolHint: false, uniqueTools: true,
     instruction: 'Build a three-wave superposition.', startX: 35, finishX: 685, baseline: 210,
-    obstacles: [sineA, triangleA, squareA],
+    obstacles: [mixA, mixB, mixC],
   },
 ];
 

@@ -25,8 +25,9 @@ test('SHIFT composition applies operations in order', () => {
 });
 test('TRACE accepts complete pulse parameters and diagnoses invalid waves', () => {
   for (const c of traceLevels) {
-    const assignments = Object.fromEntries(c.obstacles.map(o => [o.id, {
-      tool: o.tool,
+    const availableTools = ['rope','ladder','jetpack'];
+    const assignments = Object.fromEntries(c.obstacles.map((o,index) => [o.id, {
+      tool: o.tool === 'any' ? availableTools[index] : o.tool,
       frequency: 2, phase: 90, amplitude: 50,
     }]));
     assert.deepEqual(pulseTraceCheck(c, assignments), { ok: true });
@@ -43,23 +44,50 @@ test('TRACE difficulty progresses from one wave to two and then three', () => {
   assert.deepEqual(traceLevels.map(level => level.obstacles.length), [1, 2, 3]);
   assert.ok(traceLevels.every(level => level.startX === 35 && level.finishX === 685));
 });
-test('the three-wave final target clears the authored terrain', () => {
-  const terrain = [[35,294],[90,270],[130,260],[170,270],[220,300],[260,275],[300,240],[349,197],[410,235],[463,295],[486,295],[486,145],[530,145],[575,250],[630,235],[685,225]];
-  const settings = [
-    ['sine',37,1.5,79], ['triangle',21,3.65,63], ['smooth-square',83,.51,336],
+test('echo terrain safely guides every valid pair and three-wave order', () => {
+  const profiles = ['sine','triangle','smooth-square'];
+  const targets = [
+    [[26,3.69,188],[72,1,194]],
+    [[37,1.5,79],[21,3.65,63],[83,.51,336]],
   ];
-  const terrainY = x => {
-    for (let i = 1; i < terrain.length; i++) {
-      const [x1,y1] = terrain[i-1], [x2,y2] = terrain[i];
-      if (x <= x2) return y1 + (y2-y1) * (x-x1) / (x2-x1);
-    }
-    return terrain.at(-1)[1];
+  const orders = count => {
+    const visit = prefix => prefix.length === count
+      ? [prefix]
+      : profiles.flatMap(profile => prefix.includes(profile) ? [] : visit([...prefix,profile]));
+    return visit([]);
   };
-  for (let x = 35; x <= 685; x++) {
-    const u = (x-35)/650;
-    const waveY = 210-settings.reduce((sum,[profile,amplitude,frequency,phase]) =>
-      sum+amplitude*periodicWaveValue(profile,frequency*u+phase/360),0);
-    assert.ok(waveY <= terrainY(x)+1);
+  targets.forEach(settings => {
+    for (let step=0;step<=200;step++) {
+      const u=step/200;
+      const routes=orders(settings.length).map(order => 210-settings.reduce(
+        (sum,[amplitude,frequency,phase],index) =>
+          sum+amplitude*periodicWaveValue(order[index],frequency*u+phase/360),0));
+      const terrainY=Math.max(...routes)+10;
+      assert.ok(routes.every(routeY => routeY <= terrainY));
+      assert.ok(terrainY > 80 && terrainY < 340);
+    }
+  });
+});
+test('every distinct two-wave pair and three-wave order is accepted', () => {
+  const tools = ['rope','ladder','jetpack'];
+  const orders = count => {
+    const visit = prefix => prefix.length === count
+      ? [prefix]
+      : tools.flatMap(tool => prefix.includes(tool) ? [] : visit([...prefix,tool]));
+    return visit([]);
+  };
+  for (const levelIndex of [1,2]) {
+    const challenge = traceLevels[levelIndex];
+    for (const order of orders(challenge.obstacles.length)) {
+      const assignments = Object.fromEntries(challenge.obstacles.map((slot,index) => [
+        slot.id, { tool: order[index], amplitude: 50, frequency: 2, phase: 0 },
+      ]));
+      assert.deepEqual(pulseTraceCheck(challenge, assignments), { ok: true });
+    }
+    const duplicate = Object.fromEntries(challenge.obstacles.map(slot => [
+      slot.id, { tool: 'rope', amplitude: 50, frequency: 2, phase: 0 },
+    ]));
+    assert.equal(pulseTraceCheck(challenge, duplicate).reason, 'duplicate');
   }
 });
 test('guided TRACE accepts every waveform on the same terrain', () => {

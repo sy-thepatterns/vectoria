@@ -76,6 +76,11 @@ export function pulseTraceCheck(challenge, assignments) {
       return { ok: false, obstacle, index, reason: 'parameters' };
     }
   }
+  if (challenge.uniqueTools) {
+    const tools = challenge.obstacles.map(obstacle => assignments[obstacle.id].tool);
+    const duplicate = tools.findIndex((tool, index) => tools.indexOf(tool) !== index);
+    if (duplicate >= 0) return { ok: false, obstacle: challenge.obstacles[duplicate], index: duplicate, reason: 'duplicate' };
+  }
   return { ok: true };
 }
 
