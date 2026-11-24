@@ -6,7 +6,7 @@
 
   let { feedback, complete } = $props();
   const presets=[
-    [{amplitude:35,frequency:2.5,phase:0}],
+    [{amplitude:55,frequency:3,phase:0}],
     [{amplitude:26,frequency:3.69,phase:188},{amplitude:72,frequency:1,phase:194}],
     [{amplitude:37,frequency:1.5,phase:79},{amplitude:21,frequency:3.65,phase:63},{amplitude:83,frequency:.51,phase:336}]
   ];
@@ -73,13 +73,19 @@
     if(announce)feedback(`Wave ${index+1}: amplitude ${next.amplitude}, frequency ${next.frequency}, phase ${next.phase}°.`);
   }
   function reset(){if(!running){assignments={};selectedWave=0;collision=null;walker=null;feedback('The wave mixer has been reset.')}}
+  function fitSelected(){
+    const slot=challenge.obstacles[selectedWave],item=assignments[slot.id];if(!item||running)return;
+    assignments={...assignments,[slot.id]:{...item,...targets[level][selectedWave]}};
+    collision=null;walker=null;
+    feedback(`Wave ${selectedWave+1} restored to a safe fit. You can run now or keep experimenting.`,'success');
+  }
   function firstBlobTerrainCollision(){
     const startY=combinedY(challenge.startX),groundY=terrainY(challenge.startX);
-    if(startY>groundY+4)return{ok:false,index:0,obstacle:challenge.obstacles[0],reason:'start-terrain',collisionX:challenge.startX,collisionY:groundY};
+    if(startY>groundY+10)return{ok:false,index:0,obstacle:challenge.obstacles[0],reason:'start-terrain',collisionX:challenge.startX,collisionY:groundY};
     // The blob launches from the wave endpoint. Ignore tiny endpoint/tangent
     // mismatches during the first 24 px, then apply ordinary collision.
     for(let x=challenge.startX+24;x<=challenge.finishX;x+=2){
-      if(combinedY(x)>terrainY(x)+1){
+      if(combinedY(x)>terrainY(x)+8){
         const index=challenge.obstacles.reduce((best,slot,next)=>{
           const a=assignments[challenge.obstacles[best].id],b=assignments[slot.id];
           return Math.abs(value(b,x))>Math.abs(value(a,x))?next:best;
@@ -95,7 +101,7 @@
     if(outcome.reason==='parameters')return`Wave ${outcome.index+1} has invalid settings.`;
     if(outcome.reason==='duplicate')return'Use different waveform shapes so each component contributes something new.';
     if(outcome.reason==='start-terrain')return'The wave starts inside the terrain. Lift its left endpoint slightly; an exact ground match is not required.';
-    return`The blob touched terrain near x = ${Math.round(outcome.collisionX)}. Tune amplitude, frequency, or phase, then try again.`;
+    return`The blob touched terrain near x = ${Math.round(outcome.collisionX)}. Make a small adjustment or use “Fit selected wave” to continue.`;
   }
   function handleX(item){
     const phase=item.phase/360,frequency=item.frequency;
@@ -163,7 +169,7 @@
   <div class="control-panel">
     <span class="eyebrow">DIFFICULTY {level+1} · {challenge.difficulty} · {level+1} / {traceLevels.length}</span>
     <h3>{challenge.instruction}</h3>
-    <p>{level===0?'Choose any wave shape. The three equal hills guide its frequency, phase, and height.':'Every coloured wave spans the full journey. The thick white curve is their sum.'} Only the blob can collide with terrain.</p>
+    <p>{level===0?'Choose any wave shape. It begins safely fitted to the three repeating hills.':'Every coloured wave begins close to a safe fit; the thick white curve is their sum.'} Sliders are optional exploration.</p>
     <div class="tool-list" role="group" aria-label="Draggable wave shapes">
       {#each Object.entries(traceTools) as [id,tool]}<button class="choice-card trace-tool" class:active={selectedTool===id} style={`--tool-colour:${tool.colour}`} draggable="true" ondragstart={event=>dragTool(event,id)} onclick={()=>selectTool(id)} aria-pressed={selectedTool===id}><span class="tool-icon">{tool.icon}</span><span><b>{tool.label}</b><small>{waveName(tool.profile)}</small></span></button>{/each}
     </div>
@@ -174,7 +180,7 @@
       <label><span>Frequency <b>{active.frequency.toFixed(2)}</b></span><input type="range" min=".5" max="5" step=".01" value={active.frequency} oninput={event=>update(selectedWave,{frequency:+event.currentTarget.value})}></label>
       <label><span>Phase <b>{active.phase}°</b></span><input type="range" min="0" max="359" value={active.phase} oninput={event=>update(selectedWave,{phase:+event.currentTarget.value})}></label>
     </div>{:else}<div class="interval-help"><b>Add wave 1</b><span>Select the required card, then click the empty wave slot or drag the card onto the terrain.</span></div>{/if}
-    <div class="actions"><button class="primary" disabled={running} onclick={play}>Run the journey ↗</button><button class="quiet" disabled={running} onclick={reset}>Reset mixer</button><button class="quiet" onclick={hint}>A little hint</button></div>
+    <div class="actions"><button class="primary" disabled={running} onclick={play}>Run the journey ↗</button><button class="quiet" disabled={running||!active} onclick={fitSelected}>Fit selected wave</button><button class="quiet" disabled={running} onclick={reset}>Reset mixer</button><button class="quiet" onclick={hint}>A little hint</button></div>
   </div>
 </div>
 
