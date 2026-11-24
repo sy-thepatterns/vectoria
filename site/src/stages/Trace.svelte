@@ -7,9 +7,9 @@
   let { feedback, complete } = $props();
   const terrain = [[35,294],[90,270],[130,260],[170,270],[220,300],[260,275],[300,240],[349,197],[410,235],[463,295],[486,295],[486,145],[530,145],[575,250],[630,235],[685,225]];
   const presets = [
-    [{center:135,width:200,amplitude:120},{center:350,width:320,amplitude:180},{center:545,width:210,amplitude:195}],
-    [{center:115,width:125,amplitude:72},{center:325,width:175,amplitude:105},{center:520,width:125,amplitude:115}],
-    [{center:95,width:105,amplitude:58},{center:390,width:145,amplitude:88},{center:610,width:105,amplitude:96}]
+    [{center:115,width:125,amplitude:72}],
+    [{center:315,width:260,amplitude:90},{center:390,width:220,amplitude:100}],
+    [{center:135,width:200,amplitude:120},{center:315,width:260,amplitude:90},{center:390,width:220,amplitude:100},{center:545,width:210,amplitude:195}]
   ];
   const baseline=315;
   let world, level=$state(0), selectedTool=$state('rope'), selectedPulse=$state(0);
@@ -28,7 +28,7 @@
   }
   function componentY(item,x){return baseline-lift(item,x)}
   function combinedY(x){return baseline-Object.values(assignments).reduce((sum,item)=>sum+lift(item,x),0)}
-  function obstacleAt(x){return challenge.obstacles.findIndex(obstacle=>x>=obstacle.clearance[0]&&x<=obstacle.clearance[1])}
+  function obstacleAt(x){return challenge.collisionZones.findIndex(zone=>x>=zone.clearance[0]&&x<=zone.clearance[1])}
   // The wave is a trajectory, never a collider. Away from an obstacle the
   // blob rolls on the ground; over an obstacle its feet follow the wave.
   function routeY(x){return obstacleAt(x)>=0?combinedY(x):terrainY(x)}
@@ -54,11 +54,16 @@
   }
   function reset(){if(!running){assignments={};selectedPulse=0;collision=null;walker=null;feedback('All three wave slots are empty again.')}}
   function firstBlobTerrainCollision(){
-    for(let index=0;index<challenge.obstacles.length;index++){
-      const obstacle=challenge.obstacles[index];
-      for(let x=obstacle.clearance[0];x<=obstacle.clearance[1];x+=2){
+    for(const zone of challenge.collisionZones){
+      for(let x=zone.clearance[0];x<=zone.clearance[1];x+=2){
         const blobFeetY=routeY(x);
-        if(blobFeetY>terrainY(x)+1)return{ok:false,obstacle,index,reason:'terrain',collisionX:x,collisionY:terrainY(x)};
+        if(blobFeetY>terrainY(x)+1){
+          const index=zone.pulses.reduce((best,next)=>{
+            const bestItem=assignments[challenge.obstacles[best].id],nextItem=assignments[challenge.obstacles[next].id];
+            return Math.abs(nextItem.center-x)<Math.abs(bestItem.center-x)?next:best;
+          },zone.pulses[0]);
+          return{ok:false,obstacle:challenge.obstacles[index],index,reason:'terrain',collisionX:x,collisionY:terrainY(x)};
+        }
       }
     }
     return null;
@@ -70,7 +75,7 @@
     return `The blob touched the terrain near x = ${Math.round(outcome.collisionX)}. The wave itself is safe—move pulse ${outcome.index+1}, make it wider, or increase its amplitude.`;
   }
   function drawBlob(s){
-    const p=walker||{x:terrain[0][0],y:terrain[0][1]},g=s.append('g').attr('id','walker').attr('transform',`translate(${p.x} ${p.y-19})`);
+    const p=walker||{x:challenge.startX,y:terrainY(challenge.startX)},g=s.append('g').attr('id','walker').attr('transform',`translate(${p.x} ${p.y-19})`);
     g.append('ellipse').attr('rx',21).attr('ry',19).attr('fill','#ffa3c4').attr('stroke','white').attr('stroke-width',2);
     g.selectAll('circle').data([-7,7]).join('circle').attr('cx',d=>d).attr('cy',-3).attr('r',3).attr('fill','#1c2c37');
     g.append('path').attr('d','M-9 16 L-12 27 M9 16 L12 27').attr('stroke','#ffa3c4').attr('stroke-width',4);
@@ -104,19 +109,19 @@
     });
     if(Object.keys(assignments).length)s.append('path').attr('d',line(points(combinedY))).attr('fill','none').attr('stroke','#f3fff8').attr('stroke-width',3).attr('stroke-dasharray','7 5');
     challenge.obstacles.forEach((_,index)=>socket(s,index));
-    s.append('text').attr('x',35).attr('y',325).attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('START');
-    s.append('text').attr('x',685).attr('y',215).attr('text-anchor','middle').attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('FINISH');
+    s.append('text').attr('x',challenge.startX).attr('y',terrainY(challenge.startX)+31).attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('START');
+    s.append('text').attr('x',challenge.finishX).attr('y',terrainY(challenge.finishX)-12).attr('text-anchor','middle').attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('FINISH');
     if(collision){const g=s.append('g').attr('transform',`translate(${collision.x} ${collision.y})`);g.append('circle').attr('r',24).attr('fill','none').attr('stroke','#ff748c').attr('stroke-width',4).attr('stroke-dasharray','5 4');g.append('path').attr('d','M-9 -9 L9 9 M9 -9 L-9 9').attr('stroke','#ff748c').attr('stroke-width',5)}
-    const badge=s.append('g').attr('transform','translate(18 18)');badge.append('rect').attr('width',165).attr('height',28).attr('rx',14).attr('fill','#102a38dd').attr('stroke','#8ce8eb');badge.append('text').attr('x',82).attr('y',18).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',11).attr('font-weight',900).text(`WAVES ${Object.keys(assignments).length} / 3 PLACED`);drawBlob(s);
+    const badge=s.append('g').attr('transform','translate(18 18)');badge.append('rect').attr('width',165).attr('height',28).attr('rx',14).attr('fill','#102a38dd').attr('stroke','#8ce8eb');badge.append('text').attr('x',82).attr('y',18).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',11).attr('font-weight',900).text(`WAVES ${Object.keys(assignments).length} / ${challenge.obstacles.length} PLACED`);drawBlob(s);
   }
   function play(){
     if(running)return;collision=null;walker=null;draw();let outcome=pulseTraceCheck(challenge,assignments);if(outcome.ok)outcome=firstBlobTerrainCollision()||outcome;
-    const stop=outcome.ok?685:(outcome.collisionX||outcome.obstacle.clearance[0]),pts=points(routeY,35,stop),last=pts.at(-1);
+    const stop=outcome.ok?challenge.finishX:(outcome.collisionX||challenge.startX),pts=points(routeY,challenge.startX,stop),last=pts.at(-1);
     const path=d3.select(world).append('path').attr('d',d3.line()(pts)).attr('fill','none').attr('stroke','none'),node=path.node();running=true;
     d3.select(world).select('#walker').raise().transition().duration(Math.max(1200,(stop-35)*4)).ease(d3.easeLinear).attrTween('transform',()=>t=>{const p=node.getPointAtLength(t*node.getTotalLength());return`translate(${p.x} ${p.y-19})`}).on('end',()=>{path.remove();running=false;
       if(!outcome.ok){walker={x:last[0],y:last[1]};collision={x:last[0],y:outcome.collisionY??terrainY(last[0])};selectedPulse=outcome.index;draw();feedback(message(outcome))}
-      else if(level<traceLevels.length-1){level++;assignments={};selectedPulse=0;collision=null;walker=null;feedback('Journey cleared! The next terrain starts with less helpful pulse settings.','success')}
-      else{feedback('TRACE complete! Three localized waves combined into one successful route.','success');complete()}
+      else if(level<traceLevels.length-1){level++;assignments={};selectedPulse=0;collision=null;walker=null;feedback(level===1?'One wave tuned! Now overlap two waves—their heights add together.':'Two waves combined! Now build the complete four-wave journey.','success')}
+      else{feedback('TRACE complete! Four localized waves combined into one successful route.','success');complete()}
     });
   }
   function hint(){
@@ -132,14 +137,14 @@
   <div class="viewport terrain drop-terrain"><svg bind:this={world} role="img" aria-label="Three localized waves combining into one route over three terrain obstacles" ondragover={event=>event.preventDefault()} ondrop={dropTerrain}></svg></div>
   <div class="control-panel">
     <span class="eyebrow">DIFFICULTY {level+1} · {challenge.difficulty} · {level+1} / {traceLevels.length}</span>
-    <h3>Build the wave that carries the blob.</h3>
-    <p>Drop one item into each circle. Each item makes a local wave; together, the three waves form the bright route. Waves are safe—the blob only collides with terrain.</p>
+    <h3>{challenge.instruction}</h3>
+    <p>Drop one item into each circle. Tune its pulse; overlapping pulses add to form the bright route. Waves are safe—the blob only collides with terrain.</p>
     <div class="tool-list" role="group" aria-label="Draggable wave shapes">
       {#each Object.entries(traceTools) as [id,tool]}
         <button class="choice-card trace-tool" class:active={selectedTool===id} style={`--tool-colour:${tool.colour}`} draggable="true" ondragstart={event=>dragTool(event,id)} onclick={()=>selectTool(id)} aria-pressed={selectedTool===id}><span class="tool-icon">{tool.icon}</span><span><b>{tool.label}</b><small>{name(tool.profile)}</small></span></button>
       {/each}
     </div>
-    <div class="interval-help"><b>How the waves combine</b><span>Pᵢ(x) = Aᵢ φᵢ((x − Cᵢ) / Wᵢ)</span><span><b>Route L(x) = P₁(x) + P₂(x) + P₃(x)</b></span></div>
+    <div class="interval-help"><b>How the waves combine</b><span>Pᵢ(x) = Aᵢ φᵢ((x − Cᵢ) / Wᵢ)</span><span><b>Route L(x) = Σ Pᵢ(x) · {challenge.obstacles.length} {challenge.obstacles.length===1?'wave':'waves'}</b></span></div>
     <div class="placements">{#each challenge.obstacles as obstacle,index}{@const item=assignments[obstacle.id]}<button class:active={selectedPulse===index} onclick={()=>{selectedPulse=index;if(!item)place(index,selectedTool)}}>Wave {index+1}: <b>{item?name(traceTools[item.tool].profile):'empty'}</b></button>{/each}</div>
     {#if active}
       <div class="wave-controls">

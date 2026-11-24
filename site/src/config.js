@@ -27,26 +27,35 @@ export const traceTools = {
   jetpack: { label: 'Jetpack', icon: '▔', profile: 'smooth-square', colour: '#b8a0f5' },
 };
 
-const piecewiseJourney = [
-  { id: 'small', order: 1, tool: 'rope', socket: [135, 210], clearance: [75, 195], bounds: [35, 250] },
-  { id: 'high', order: 2, tool: 'ladder', socket: [345, 140], clearance: [225, 455], bounds: [175, 500] },
-  { id: 'cliff', order: 3, tool: 'jetpack', socket: [525, 92], clearance: [475, 595], bounds: [420, 685] },
-];
+const smallWave = { id: 'small', tool: 'rope', socket: [135, 210], bounds: [35, 250] };
+const highTriangle = { id: 'high-triangle', tool: 'ladder', socket: [315, 150], bounds: [175, 500] };
+const highSine = { id: 'high-sine', tool: 'rope', socket: [395, 150], bounds: [175, 500] };
+const cliffWave = { id: 'cliff', tool: 'jetpack', socket: [525, 92], bounds: [420, 685] };
 
-// Each item creates a bounded pulse P(x). The finished route is the
-// superposition P1(x) + P2(x) + P3(x).
+// Levels isolate the idea before asking for a complete journey: tune one
+// pulse, see two pulses add, then build a four-pulse superposition.
 export const traceLevels = [
   {
-    id: 'trace-1', version: 7, difficulty: 'Guided pulses', showToolHint: true,
-    obstacles: piecewiseJourney,
+    id: 'trace-1', version: 8, difficulty: 'Tune one wave', showToolHint: true,
+    instruction: 'Tune one wave.', startX: 35, finishX: 205,
+    obstacles: [smallWave],
+    collisionZones: [{ clearance: [75, 195], pulses: [0] }],
   },
   {
-    id: 'trace-2', version: 7, difficulty: 'Tune the waves', showToolHint: true,
-    obstacles: piecewiseJourney,
+    id: 'trace-2', version: 8, difficulty: 'Combine two waves', showToolHint: true,
+    instruction: 'Combine two waves.', startX: 205, finishX: 460,
+    obstacles: [highTriangle, highSine],
+    collisionZones: [{ clearance: [225, 455], pulses: [0, 1] }],
   },
   {
-    id: 'trace-3', version: 7, difficulty: 'Superposition', showToolHint: false,
-    obstacles: piecewiseJourney,
+    id: 'trace-3', version: 8, difficulty: 'Combine four waves', showToolHint: false,
+    instruction: 'Build the four-wave journey.', startX: 35, finishX: 685,
+    obstacles: [smallWave, highTriangle, highSine, cliffWave],
+    collisionZones: [
+      { clearance: [75, 195], pulses: [0] },
+      { clearance: [225, 455], pulses: [1, 2] },
+      { clearance: [475, 595], pulses: [3] },
+    ],
   },
 ];
 

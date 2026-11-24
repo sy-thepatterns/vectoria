@@ -37,6 +37,11 @@ test('TRACE accepts complete pulse parameters and diagnoses invalid waves', () =
     delete assignments[first]; assert.equal(pulseTraceCheck(c, assignments).reason, 'missing');
   }
 });
+test('TRACE difficulty progresses from one wave to two and then four', () => {
+  assert.deepEqual(traceLevels.map(level => level.obstacles.length), [1, 2, 4]);
+  assert.deepEqual(traceLevels.map(level => level.collisionZones.length), [1, 1, 3]);
+  assert.ok(traceLevels.every(level => level.startX < level.finishX));
+});
 test('localized pulses are bounded, normalized, and mathematically distinct', () => {
   for (const profile of ['sine', 'triangle', 'smooth-square']) {
     assert.equal(localizedPulseValue(profile, -.1), 0);
