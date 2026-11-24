@@ -40,38 +40,30 @@ export function waveValue(profile, progress) {
   throw new Error(`Unknown wave profile: ${profile}`);
 }
 
-// Screen-space y for one mathematical path piece. Sine and triangle sit on the
-// straight chord between their endpoints; square uses one genuinely flat plateau.
-export function profilePathY(profile, progress, startY, endY, height) {
+export function localizedPulseValue(profile, progress) {
+  if (progress <= 0 || progress >= 1) return 0;
   const t = clamp(progress, 0, 1);
-  if (profile === 'square') {
-    if (t === 0) return startY;
-    if (t === 1) return endY;
-    return Math.min(startY, endY) - height;
-  }
-  const chord = startY + (endY - startY) * t;
-  return chord - height * waveValue(profile, t);
-}
-
-export function connectedPathY(profile, progress, startY, endY, height) {
-  const t = clamp(progress, 0, 1);
-  const chord = startY + (endY - startY) * t;
-  if (profile === 'linear') return chord;
-  if (profile === 'arc') return chord - height * Math.sin(Math.PI * t);
-  if (profile === 'lift') {
+  if (profile === 'sine') return Math.sin(Math.PI * t);
+  if (profile === 'triangle') return 1 - Math.abs(2 * t - 1);
+  if (profile === 'smooth-square') {
+    const edge = .2;
     const smoothstep = value => value * value * (3 - 2 * value);
-    const lift = t < .25 ? smoothstep(t / .25) : t > .75 ? smoothstep((1 - t) / .25) : 1;
-    return chord - height * lift;
+    if (t < edge) return smoothstep(t / edge);
+    if (t > 1 - edge) return smoothstep((1 - t) / edge);
+    return 1;
   }
-  throw new Error(`Unknown connected profile: ${profile}`);
+  throw new Error(`Unknown localized pulse profile: ${profile}`);
 }
 
-export function connectedTraceCheck(challenge, assignments) {
+export function pulseTraceCheck(challenge, assignments) {
   for (let index = 0; index < challenge.obstacles.length; index++) {
     const obstacle = challenge.obstacles[index], answer = assignments[obstacle.id];
     if (!answer) return { ok: false, obstacle, index, reason: 'missing' };
-    const tool = typeof answer === 'string' ? answer : answer.tool;
-    if (tool !== obstacle.tool) return { ok: false, obstacle, index, reason: 'tool' };
+    if (answer.tool !== obstacle.tool) return { ok: false, obstacle, index, reason: 'tool' };
+    if (![answer.center, answer.width, answer.amplitude].every(Number.isFinite)
+      || answer.width <= 0 || answer.amplitude <= 0) {
+      return { ok: false, obstacle, index, reason: 'parameters' };
+    }
   }
   return { ok: true };
 }
@@ -79,23 +71,13 @@ export function connectedTraceCheck(challenge, assignments) {
 export function traceCheck(challenge, assignments) {
   for (const obstacle of challenge.obstacles) {
     const answer = assignments[obstacle.id];
-    const [climb, clearGround] = obstacle.clearance;
-    if (!answer) return { ok: false, obstacle, reason: 'missing', collisionX: climb };
+    if (!answer) return { ok: false, obstacle, reason: 'missing' };
+    if (answer.tool !== obstacle.tool) return { ok: false, obstacle, reason: 'tool' };
     if (!Number.isFinite(answer.start) || !Number.isFinite(answer.end) || answer.end <= answer.start) {
-      return { ok: false, obstacle, reason: 'interval', collisionX: climb };
+      return { ok: false, obstacle, reason: 'interval' };
     }
-    if (answer.start < obstacle.bounds[0] || answer.end > obstacle.bounds[1]) {
-      return { ok: false, obstacle, reason: 'bounds', collisionX: clamp(answer.start, obstacle.bounds[0], obstacle.bounds[1]) };
-    }
-    if (answer.start > climb) {
-      return { ok: false, obstacle, reason: 'late-start', collisionX: climb };
-    }
-    if (answer.end < clearGround) {
-      return { ok: false, obstacle, reason: 'early-end', collisionX: answer.end };
-    }
-    if (answer.tool !== obstacle.tool) {
-      return { ok: false, obstacle, reason: 'tool', collisionX: climb };
-    }
+    if (answer.start < obstacle.start[0] || answer.start > obstacle.start[1]) return { ok: false, obstacle, reason: 'start' };
+    if (answer.end < obstacle.end[0] || answer.end > obstacle.end[1]) return { ok: false, obstacle, reason: 'end' };
   }
   return { ok: true };
 }

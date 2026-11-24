@@ -2,293 +2,151 @@
   import { onMount } from 'svelte';
   import * as d3 from 'd3';
   import { traceLevels, traceTools } from '../config.js';
-  import { clamp, connectedPathY, connectedTraceCheck } from '../rules.js';
+  import { clamp, localizedPulseValue, pulseTraceCheck } from '../rules.js';
 
   let { feedback, complete } = $props();
-  const baseRoute = [[35,294],[90,270],[130,260],[170,270],[220,300],[260,275],[300,240],[349,197],[410,235],[463,295],[486,295],[486,145],[530,145],[575,250],[630,235],[685,225]];
-  const nodePresets = [
-    [{x:50,y:288},{x:215,y:150},{x:470,y:120},{x:660,y:230}],
-    [{x:50,y:288},{x:220,y:225},{x:470,y:195},{x:660,y:230}],
-    [{x:50,y:288},{x:245,y:235},{x:445,y:220},{x:660,y:230}],
+  const terrain = [[35,294],[90,270],[130,260],[170,270],[220,300],[260,275],[300,240],[349,197],[410,235],[463,295],[486,295],[486,145],[530,145],[575,250],[630,235],[685,225]];
+  const presets = [
+    [{center:135,width:170,amplitude:105},{center:350,width:280,amplitude:155},{center:545,width:180,amplitude:180}],
+    [{center:115,width:125,amplitude:72},{center:325,width:175,amplitude:105},{center:520,width:125,amplitude:115}],
+    [{center:95,width:105,amplitude:58},{center:390,width:145,amplitude:88},{center:610,width:105,amplitude:96}]
   ];
-
-  let world,level=$state(0),selected=$state('rope'),activePiece=$state(0),activeJoin=$state(1);
-  let assignments=$state({}),nodes=$state(nodePresets[0].map(node=>({...node}))),running=$state(false);
-  let collision=$state(null),walkerPosition=$state(null);
+  const baseline=315;
+  let world, level=$state(0), selectedTool=$state('rope'), selectedPulse=$state(0);
+  let assignments=$state({}), running=$state(false), collision=$state(null), walker=$state(null);
   const challenge=$derived(traceLevels[level]);
+  const active=$derived(assignments[challenge.obstacles[selectedPulse]?.id]);
 
   function terrainY(x){
-    for(let i=1;i<baseRoute.length;i++){
-      const[x1,y1]=baseRoute[i-1],[x2,y2]=baseRoute[i];
-      if(x<=x2)return y1+(y2-y1)*((x-x1)/(x2-x1));
-    }
-    return baseRoute.at(-1)[1];
+    for(let i=1;i<terrain.length;i++){const [x1,y1]=terrain[i-1],[x2,y2]=terrain[i];if(x<=x2)return y1+(y2-y1)*(x-x1)/(x2-x1)}
+    return terrain.at(-1)[1];
   }
-
-  function profileName(profile){
-    if(profile==='arc')return'smooth arc';
-    if(profile==='linear')return'straight line';
-    return'smooth lift';
+  function name(profile){return profile==='sine'?'sine pulse':profile==='triangle'?'triangle pulse':'smooth square pulse'}
+  function lift(item,x){
+    if(!item)return 0;
+    return item.amplitude*localizedPulseValue(traceTools[item.tool].profile,(x-(item.center-item.width/2))/item.width);
   }
+  function componentY(item,x){return baseline-lift(item,x)}
+  function combinedY(x){return baseline-Object.values(assignments).reduce((sum,item)=>sum+lift(item,x),0)}
+  function routeY(x){return Math.min(terrainY(x),combinedY(x))}
+  function points(fn,start=35,end=685){return d3.range(start,end+2,2).map(x=>[x,fn(x)])}
 
-  function pieceY(index,x){
-    const obstacle=challenge.obstacles[index],toolId=assignments[obstacle.id];
-    if(!toolId)return terrainY(x);
-    const a=nodes[index],b=nodes[index+1],t=clamp((x-a.x)/(b.x-a.x),0,1),tool=traceTools[toolId];
-    return connectedPathY(tool.profile,t,a.y,b.y,tool.height);
+  function selectTool(id){if(running)return;selectedTool=id;feedback(`${traceTools[id].label} makes a ${name(traceTools[id].profile)}. Drop it into a numbered circle.`)}
+  function dragTool(event,id){selectTool(id);event.dataTransfer.effectAllowed='copy';event.dataTransfer.setData('text/plain',id)}
+  function place(index,tool){
+    if(running)return;const obstacle=challenge.obstacles[index];
+    assignments={...assignments,[obstacle.id]:{tool,...presets[level][index]}};
+    selectedPulse=index;collision=null;walker=null;
+    feedback(`${traceTools[tool].label} placed. Drag its crest, or tune position, width, and amplitude.`,'success');
   }
-
-  function piecePoints(index){
-    const a=nodes[index],b=nodes[index+1];
-    return d3.range(0,1.001,.02).map(t=>[a.x+(b.x-a.x)*t,pieceY(index,a.x+(b.x-a.x)*t)]);
+  function nearest(x){return challenge.obstacles.reduce((best,item,i)=>Math.abs(x-item.socket[0])<Math.abs(x-challenge.obstacles[best].socket[0])?i:best,0)}
+  function dropTerrain(event){event.preventDefault();if(!running)place(nearest(d3.pointer(event,world)[0]),event.dataTransfer.getData('text/plain')||selectedTool)}
+  function update(index,changes,announce=false){
+    const obstacle=challenge.obstacles[index],item=assignments[obstacle.id];if(!item||running)return;
+    const next={...item,...changes};
+    next.center=clamp(Math.round(next.center),obstacle.bounds[0],obstacle.bounds[1]);
+    next.width=clamp(Math.round(next.width),70,320);next.amplitude=clamp(Math.round(next.amplitude),35,210);
+    assignments={...assignments,[obstacle.id]:next};collision=null;walker=null;
+    if(announce)feedback(`Wave ${index+1}: position ${next.center}, width ${next.width}, amplitude ${next.amplitude}.`);
   }
-
-  function routeY(x){
-    if(x<nodes[0].x||x>nodes.at(-1).x)return terrainY(x);
-    for(let index=0;index<nodes.length-1;index++){
-      if(x<=nodes[index+1].x)return pieceY(index,x);
-    }
-    return terrainY(x);
-  }
-
-  function routePoints(stopX=685){
-    return d3.range(35,stopX+2,2).map(x=>[x,routeY(x)]);
-  }
-
-  function firstTerrainCollision(){
+  function reset(){if(!running){assignments={};selectedPulse=0;collision=null;walker=null;feedback('All three wave slots are empty again.')}}
+  function firstCollision(){
     for(let index=0;index<challenge.obstacles.length;index++){
       const obstacle=challenge.obstacles[index];
-      for(let x=obstacle.clearance[0];x<=obstacle.clearance[1];x+=2){
-        if(routeY(x)>terrainY(x)-5)return{ok:false,obstacle,index,reason:'terrain',collisionX:x};
-      }
+      for(let x=obstacle.clearance[0];x<=obstacle.clearance[1];x+=2)if(combinedY(x)>terrainY(x)-5)return{ok:false,obstacle,index,reason:'terrain',collisionX:x};
     }
     return null;
   }
-
-  function selectTool(toolId){
-    if(running)return;
-    selected=toolId;
-    const tool=traceTools[toolId];
-    feedback(`${tool.label} creates a ${profileName(tool.profile)}. Drag it into a circle, or click an empty circle to place it.`);
+  function message(outcome){
+    if(outcome.reason==='missing')return `Wave slot ${outcome.index+1} is empty. Drop an item into its circle.`;
+    if(outcome.reason==='tool')return `Wave ${outcome.index+1} has the wrong shape for this terrain. Try another item.`;
+    if(outcome.reason==='parameters')return `Wave ${outcome.index+1} has invalid settings. Reset it and try again.`;
+    return `Collision near x = ${Math.round(outcome.collisionX)}. Move pulse ${outcome.index+1}, make it wider, or increase its amplitude.`;
   }
-
-  function startToolDrag(event,toolId){
-    selectTool(toolId);
-    event.dataTransfer.effectAllowed='copy';
-    event.dataTransfer.setData('text/plain',toolId);
-  }
-
-  function placePiece(index,toolId){
-    if(running)return;
-    const obstacle=challenge.obstacles[index];
-    assignments={...assignments,[obstacle.id]:toolId};
-    activePiece=index;collision=null;walkerPosition=null;
-    feedback(`${traceTools[toolId].label} now defines P${index+1}(x). The route remains connected at both shared nodes.`,'success');
-  }
-
-  function nearestPiece(x){
-    let best=0,distance=Infinity;
-    for(let index=0;index<nodes.length-1;index++){
-      const middle=(nodes[index].x+nodes[index+1].x)/2,next=Math.abs(x-middle);
-      if(next<distance){distance=next;best=index}
-    }
-    return best;
-  }
-
-  function terrainDrop(event){
-    event.preventDefault();
-    if(running)return;
-    const toolId=event.dataTransfer.getData('text/plain')||selected;
-    placePiece(nearestPiece(d3.pointer(event,world)[0]),toolId);
-  }
-
-  function updateNode(index,x,y,announce=false){
-    if(running||index===0||index===nodes.length-1)return;
-    const minX=nodes[index-1].x+90,maxX=nodes[index+1].x-90;
-    const next={x:clamp(Math.round(x),minX,maxX),y:clamp(Math.round(y),65,285)};
-    nodes=nodes.map((node,nodeIndex)=>nodeIndex===index?next:node);
-    activeJoin=index;collision=null;walkerPosition=null;
-    if(announce)feedback(`Join ${index} moved to (${next.x}, ${400-next.y}). It is the end of P${index}(x) and the start of P${index+1}(x).`);
-  }
-
-  function resetDemo(){
-    if(running)return;
-    assignments={};nodes=nodePresets[level].map(node=>({...node}));
-    activePiece=0;activeJoin=1;collision=null;walkerPosition=null;
-    feedback('The three pieces and shared joins have been reset.');
-  }
-
   function drawBlob(s){
-    const position=walkerPosition||{x:baseRoute[0][0],y:baseRoute[0][1]};
-    const blob=s.append('g').attr('id','walker').attr('transform',`translate(${position.x} ${position.y})`);
-    blob.append('ellipse').attr('rx',21).attr('ry',19).attr('fill','#ffa3c4').attr('stroke','white').attr('stroke-width',2);
-    blob.selectAll('circle').data([-7,7]).join('circle').attr('cx',d=>d).attr('cy',-3).attr('r',3).attr('fill','#1c2c37');
-    blob.append('path').attr('d','M-9 16 L-12 27 M9 16 L12 27').attr('stroke','#ffa3c4').attr('stroke-width',4);
+    const p=walker||{x:terrain[0][0],y:terrain[0][1]},g=s.append('g').attr('id','walker').attr('transform',`translate(${p.x} ${p.y})`);
+    g.append('ellipse').attr('rx',21).attr('ry',19).attr('fill','#ffa3c4').attr('stroke','white').attr('stroke-width',2);
+    g.selectAll('circle').data([-7,7]).join('circle').attr('cx',d=>d).attr('cy',-3).attr('r',3).attr('fill','#1c2c37');
+    g.append('path').attr('d','M-9 16 L-12 27 M9 16 L12 27').attr('stroke','#ffa3c4').attr('stroke-width',4);
   }
-
-  function drawSocket(s,index){
-    const obstacle=challenge.obstacles[index],toolId=assignments[obstacle.id],tool=toolId?traceTools[toolId]:null;
-    const a=nodes[index],b=nodes[index+1],x=(a.x+b.x)/2,y=clamp((a.y+b.y)/2+56,70,330);
+  function socket(s,index){
+    const obstacle=challenge.obstacles[index],item=assignments[obstacle.id],tool=item&&traceTools[item.tool];
     const colour=tool?tool.colour:(challenge.showToolHint?traceTools[obstacle.tool].colour:'#e5f7f1');
-    const g=s.append('g').attr('class','drop-socket').attr('transform',`translate(${x} ${y})`)
-      .style('cursor','pointer').on('click',()=>{activePiece=index;if(!toolId)placePiece(index,selected)});
-    g.append('circle').attr('r',25).attr('fill',tool?'#102a38ee':'#102a3855').attr('stroke',colour).attr('stroke-width',3)
-      .attr('stroke-dasharray',tool?null:'6 5');
-    if(tool)g.append('text').attr('text-anchor','middle').attr('dy',7).attr('fill',colour).attr('font-size',23).attr('font-weight',900).text(tool.icon);
-    g.append('circle').attr('cx',-19).attr('cy',-19).attr('r',9).attr('fill','#102a38').attr('stroke',colour);
-    g.append('text').attr('x',-19).attr('y',-15).attr('text-anchor','middle').attr('fill',colour).attr('font-size',10).attr('font-weight',900).text(index+1);
+    const g=s.append('g').attr('transform',`translate(${obstacle.socket[0]} ${obstacle.socket[1]})`).style('cursor','pointer')
+      .on('click',()=>{selectedPulse=index;if(!item)place(index,selectedTool)})
+      .on('dragover',event=>event.preventDefault()).on('drop',event=>{event.preventDefault();event.stopPropagation();place(index,event.dataTransfer.getData('text/plain')||selectedTool)});
+    g.append('circle').attr('r',24).attr('fill',item?'#102a38ee':'#102a3855').attr('stroke',colour).attr('stroke-width',selectedPulse===index?5:3).attr('stroke-dasharray',item?null:'6 5');
+    if(tool)g.append('text').attr('text-anchor','middle').attr('dy',7).attr('fill',colour).attr('font-size',22).attr('font-weight',900).text(tool.icon);
+    g.append('circle').attr('cx',-18).attr('cy',-18).attr('r',9).attr('fill','#102a38').attr('stroke',colour);
+    g.append('text').attr('x',-18).attr('y',-14).attr('text-anchor','middle').attr('fill',colour).attr('font-size',10).attr('font-weight',900).text(index+1);
   }
-
-  function drawJoin(s,index){
-    const node=nodes[index],active=activeJoin===index;
-    const g=s.append('g').attr('class','shared-join').attr('transform',`translate(${node.x} ${node.y})`)
-      .attr('tabindex',0).attr('role','slider').attr('aria-label',`Shared join ${index}; use arrow keys to move`)
-      .style('cursor','move')
-      .call(d3.drag()
-        .on('start',event=>{event.sourceEvent?.stopPropagation();activeJoin=index})
-        .on('drag',event=>updateNode(index,event.x,event.y))
-        .on('end',()=>updateNode(index,nodes[index].x,nodes[index].y,true)))
-      .on('keydown',event=>{
-        const step=event.shiftKey?10:4;
-        let x=node.x,y=node.y;
-        if(event.key==='ArrowLeft')x-=step;else if(event.key==='ArrowRight')x+=step;
-        else if(event.key==='ArrowUp')y-=step;else if(event.key==='ArrowDown')y+=step;else return;
-        event.preventDefault();updateNode(index,x,y,true);
-      });
-    g.append('circle').attr('r',active?18:16).attr('fill','#102a38').attr('stroke','#ffda92').attr('stroke-width',active?5:3);
-    g.append('path').attr('d','M-8 0 H8 M0 -8 V8 M-5 -3 L-8 0 L-5 3 M5 -3 L8 0 L5 3 M-3 -5 L0 -8 L3 -5 M-3 5 L0 8 L3 5')
-      .attr('fill','none').attr('stroke','#ffda92').attr('stroke-width',1.8).attr('stroke-linecap','round');
-    g.append('text').attr('y',31).attr('text-anchor','middle').attr('fill','#ffda92').attr('font-size',9).attr('font-weight',900).text(`JOIN ${index}`);
+  function crest(s,index,item){
+    const colour=traceTools[item.tool].colour,g=s.append('g').attr('transform',`translate(${item.center} ${componentY(item,item.center)})`).style('cursor','ew-resize')
+      .call(d3.drag().on('start',()=>selectedPulse=index).on('drag',event=>update(index,{center:event.x})).on('end',()=>update(index,{},true)));
+    g.append('circle').attr('r',selectedPulse===index?10:8).attr('fill','#102a38').attr('stroke',colour).attr('stroke-width',3);
+    g.append('path').attr('d','M-5 0 H5 M-5 0 L-2 -3 M-5 0 L-2 3 M5 0 L2 -3 M5 0 L2 3').attr('stroke',colour).attr('fill','none');
   }
-
-  function collisionMessage(outcome){
-    if(outcome.reason==='missing')return`Piece ${outcome.index+1} is empty. Drop an item into its circle.`;
-    if(outcome.reason==='tool')return`Piece ${outcome.index+1} uses the wrong movement rule. Try another item.`;
-    return`The path intersects the terrain near x = ${Math.round(outcome.collisionX)}. Drag a gold shared join upward or sideways, then run again.`;
-  }
-
-  function drawWorld(){
-    if(!world)return;
-    const s=d3.select(world).attr('viewBox','0 0 720 400');s.selectAll('*').remove();
-    const defs=s.append('defs'),sky=defs.append('linearGradient').attr('id','trace-sky').attr('x2',0).attr('y2',1);
-    sky.append('stop').attr('stop-color','#396f83');sky.append('stop').attr('offset',1).attr('stop-color','#c8dbc3');
+  function draw(){
+    if(!world)return;const s=d3.select(world).attr('viewBox','0 0 720 400');s.selectAll('*').remove();
+    const gradient=s.append('defs').append('linearGradient').attr('id','trace-sky').attr('x2',0).attr('y2',1);
+    gradient.append('stop').attr('stop-color','#396f83');gradient.append('stop').attr('offset',1).attr('stop-color','#c8dbc3');
     s.append('rect').attr('width',720).attr('height',400).attr('fill','url(#trace-sky)');
-    s.append('circle').attr('cx',621).attr('cy',63).attr('r',30).attr('fill','#f9d995');
-    s.append('path').attr('d','M0 312 Q70 310 101 267 Q148 252 184 300 Q226 317 246 288 Q286 205 329 209 Q381 207 413 305 L486 305 L486 144 L530 144 Q555 155 578 250 Q611 268 720 230 L720 400 L0 400Z')
-      .attr('fill','#6fa67d').attr('stroke','#c3e2a6').attr('stroke-width',4);
-
+    s.append('path').attr('d','M0 312 Q70 310 101 267 Q148 252 184 300 Q226 317 246 288 Q286 205 329 209 Q381 207 413 305 L486 305 L486 144 L530 144 Q555 155 578 250 Q611 268 720 230 L720 400 L0 400Z').attr('fill','#6fa67d').attr('stroke','#c3e2a6').attr('stroke-width',4);
     const line=d3.line();
-    for(let index=0;index<challenge.obstacles.length;index++){
-      const toolId=assignments[challenge.obstacles[index].id];
-      if(!toolId)continue;
-      s.append('path').attr('d',line(piecePoints(index))).attr('fill','none').attr('stroke',traceTools[toolId].colour)
-        .attr('stroke-width',9).attr('stroke-linecap','round').attr('stroke-linejoin','round').attr('pointer-events','none');
-    }
-
-    const endpoints=[nodes[0],nodes.at(-1)];
-    s.selectAll('.fixed-node').data(endpoints).join('circle').attr('class','fixed-node').attr('cx',d=>d.x).attr('cy',d=>d.y)
-      .attr('r',9).attr('fill','#8ce8eb').attr('stroke','#102a38').attr('stroke-width',3);
-    s.append('text').attr('x',nodes[0].x).attr('y',nodes[0].y+25).attr('text-anchor','middle').attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('START');
-    s.append('text').attr('x',nodes.at(-1).x).attr('y',nodes.at(-1).y+25).attr('text-anchor','middle').attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('FINISH');
-
-    drawJoin(s,1);drawJoin(s,2);
-    for(let index=0;index<challenge.obstacles.length;index++)drawSocket(s,index);
-
-    if(collision){
-      const g=s.append('g').attr('transform',`translate(${collision.x} ${collision.y})`).attr('pointer-events','none');
-      g.append('circle').attr('r',25).attr('fill','none').attr('stroke','#ff748c').attr('stroke-width',4).attr('stroke-dasharray','5 4');
-      g.append('path').attr('d','M-10 -10 L10 10 M10 -10 L-10 10').attr('stroke','#ff748c').attr('stroke-width',5).attr('stroke-linecap','round');
-    }
-
-    const completed=Object.keys(assignments).length;
-    s.append('g').attr('transform','translate(18 20)').call(g=>{
-      g.append('rect').attr('width',151).attr('height',28).attr('rx',14).attr('fill','#102a38dd').attr('stroke','#8ce8eb');
-      g.append('text').attr('x',75).attr('y',18).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',11).attr('font-weight',900).text(`PATH ${completed} / 3 PIECES`);
+    challenge.obstacles.forEach((obstacle,index)=>{const item=assignments[obstacle.id];if(!item)return;const start=item.center-item.width/2,end=item.center+item.width/2;
+      s.append('path').attr('d',line(points(x=>componentY(item,x),start,end))).attr('fill','none').attr('stroke',traceTools[item.tool].colour).attr('stroke-width',7).attr('stroke-linejoin','round').attr('stroke-linecap','round').attr('opacity',.78);crest(s,index,item);
     });
-    drawBlob(s);
+    if(Object.keys(assignments).length)s.append('path').attr('d',line(points(combinedY))).attr('fill','none').attr('stroke','#f3fff8').attr('stroke-width',3).attr('stroke-dasharray','7 5');
+    challenge.obstacles.forEach((_,index)=>socket(s,index));
+    s.append('text').attr('x',35).attr('y',325).attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('START');
+    s.append('text').attr('x',685).attr('y',215).attr('text-anchor','middle').attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('FINISH');
+    if(collision){const g=s.append('g').attr('transform',`translate(${collision.x} ${collision.y})`);g.append('circle').attr('r',24).attr('fill','none').attr('stroke','#ff748c').attr('stroke-width',4).attr('stroke-dasharray','5 4');g.append('path').attr('d','M-9 -9 L9 9 M9 -9 L-9 9').attr('stroke','#ff748c').attr('stroke-width',5)}
+    const badge=s.append('g').attr('transform','translate(18 18)');badge.append('rect').attr('width',165).attr('height',28).attr('rx',14).attr('fill','#102a38dd').attr('stroke','#8ce8eb');badge.append('text').attr('x',82).attr('y',18).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',11).attr('font-weight',900).text(`WAVES ${Object.keys(assignments).length} / 3 PLACED`);drawBlob(s);
   }
-
   function play(){
-    if(running)return;
-    collision=null;walkerPosition=null;drawWorld();
-    let outcome=connectedTraceCheck(challenge,assignments);
-    if(!outcome.ok)outcome={...outcome,collisionX:nodes[outcome.index].x};
-    else outcome=firstTerrainCollision()||outcome;
-    const stopX=outcome.ok?685:outcome.collisionX,points=routePoints(stopX),last=points.at(-1);
-    const path=d3.select(world).append('path').attr('d',d3.line()(points)).attr('fill','none').attr('stroke','none'),node=path.node();
-    running=true;
-    d3.select(world).select('#walker').raise().transition().duration(Math.max(1200,(stopX-35)*4)).ease(d3.easeLinear)
-      .attrTween('transform',()=>t=>{const point=node.getPointAtLength(t*node.getTotalLength());return`translate(${point.x} ${point.y})`})
-      .on('end',()=>{
-        path.remove();running=false;
-        if(!outcome.ok){
-          walkerPosition={x:last[0],y:last[1]};collision={x:last[0],y:last[1]};activePiece=outcome.index;drawWorld();
-          d3.select(world).select('#walker').transition().duration(70).attr('transform',`translate(${last[0]-7} ${last[1]})`)
-            .transition().duration(70).attr('transform',`translate(${last[0]+7} ${last[1]})`)
-            .transition().duration(70).attr('transform',`translate(${last[0]} ${last[1]})`);
-          feedback(collisionMessage(outcome));
-        }else if(level<traceLevels.length-1){
-          level++;assignments={};nodes=nodePresets[level].map(item=>({...item}));activePiece=0;activeJoin=1;collision=null;walkerPosition=null;
-          feedback('Path complete! The next route starts lower, so move the shared joins to clear the terrain.','success');
-        }else{
-          feedback('TRACE complete! You built one continuous piecewise path from three connected rules.','success');complete();
-        }
-      });
+    if(running)return;collision=null;walker=null;draw();let outcome=pulseTraceCheck(challenge,assignments);if(outcome.ok)outcome=firstCollision()||outcome;
+    const stop=outcome.ok?685:(outcome.collisionX||outcome.obstacle.clearance[0]),pts=points(routeY,35,stop),last=pts.at(-1);
+    const path=d3.select(world).append('path').attr('d',d3.line()(pts)).attr('fill','none').attr('stroke','none'),node=path.node();running=true;
+    d3.select(world).select('#walker').raise().transition().duration(Math.max(1200,(stop-35)*4)).ease(d3.easeLinear).attrTween('transform',()=>t=>{const p=node.getPointAtLength(t*node.getTotalLength());return`translate(${p.x} ${p.y})`}).on('end',()=>{path.remove();running=false;
+      if(!outcome.ok){walker={x:last[0],y:last[1]};collision={x:last[0],y:last[1]};selectedPulse=outcome.index;draw();feedback(message(outcome))}
+      else if(level<traceLevels.length-1){level++;assignments={};selectedPulse=0;collision=null;walker=null;feedback('Journey cleared! The next terrain starts with less helpful pulse settings.','success')}
+      else{feedback('TRACE complete! Three localized waves combined into one successful route.','success');complete()}
+    });
   }
-
   function hint(){
-    const missing=challenge.obstacles.findIndex(obstacle=>!assignments[obstacle.id]);
-    if(missing>=0){feedback(`Select ${traceTools[challenge.obstacles[missing].tool].label}, then click or drag it into circle ${missing+1}.`);return}
-    const wrong=challenge.obstacles.findIndex(obstacle=>assignments[obstacle.id]!==obstacle.tool);
-    if(wrong>=0){feedback(`Piece ${wrong+1} needs a different rule. Compare the socket colour with the item cards.`);return}
-    feedback('Run the path. If the blob collides, drag the nearest gold join upward; both neighbouring pieces will update together.');
+    const missing=challenge.obstacles.findIndex(o=>!assignments[o.id]);if(missing>=0){feedback(`Put ${traceTools[challenge.obstacles[missing].tool].label} in circle ${missing+1}.`);return}
+    const wrong=challenge.obstacles.findIndex(o=>assignments[o.id].tool!==o.tool);if(wrong>=0){feedback(`Circle ${wrong+1} needs the ${name(traceTools[challenge.obstacles[wrong].tool].profile)}.`);return}
+    feedback('Run the journey. At a collision, centre that pulse over the hill, widen its base, or raise its amplitude.');
   }
-
-  $effect(()=>{nodes;assignments;level;activeJoin;collision;walkerPosition;drawWorld()});
-  onMount(drawWorld);
+  $effect(()=>{assignments;level;selectedPulse;collision;walker;draw()});
+  onMount(draw);
 </script>
 
 <div class="game-grid">
-  <div class="viewport terrain drop-terrain">
-    <svg bind:this={world} role="img" aria-label="A continuous piecewise path with three item sockets and two draggable shared joins"
-      ondragover={event=>event.preventDefault()} ondrop={terrainDrop}></svg>
-  </div>
+  <div class="viewport terrain drop-terrain"><svg bind:this={world} role="img" aria-label="Three localized waves combining into one route over three terrain obstacles" ondragover={event=>event.preventDefault()} ondrop={dropTerrain}></svg></div>
   <div class="control-panel">
     <span class="eyebrow">DIFFICULTY {level+1} · {challenge.difficulty} · {level+1} / {traceLevels.length}</span>
-    <h3>Connect one continuous path.</h3>
-    <p>Drop an item into each empty circle. Then drag the two gold <b>JOIN</b> nodes—the end of one piece is also the start of the next.</p>
-
-    <div class="tool-list" role="group" aria-label="Draggable path rules">
+    <h3>Build the wave that carries the blob.</h3>
+    <p>Drop one item into each circle. Each item makes a local wave; together, the three waves form the bright combined route.</p>
+    <div class="tool-list" role="group" aria-label="Draggable wave shapes">
       {#each Object.entries(traceTools) as [id,tool]}
-        <button class="choice-card trace-tool" class:active={selected===id} style={`--tool-colour:${tool.colour}`}
-          draggable="true" ondragstart={event=>startToolDrag(event,id)} onclick={()=>selectTool(id)} aria-pressed={selected===id}>
-          <span class="tool-icon">{tool.icon}</span><span><b>{tool.label}</b><small>{profileName(tool.profile)}</small></span>
-        </button>
+        <button class="choice-card trace-tool" class:active={selectedTool===id} style={`--tool-colour:${tool.colour}`} draggable="true" ondragstart={event=>dragTool(event,id)} onclick={()=>selectTool(id)} aria-pressed={selectedTool===id}><span class="tool-icon">{tool.icon}</span><span><b>{tool.label}</b><small>{name(tool.profile)}</small></span></button>
       {/each}
     </div>
-
-    <div class="interval-help">
-      <b>One node, two connected pieces</b>
-      <span>Moving JOIN 1 changes the end of P1(x) and the start of P2(x). JOIN 2 connects P2(x) to P3(x).</span>
-    </div>
-
-    <div class="placements">
-      {#each challenge.obstacles as obstacle,index}
-        {@const toolId=assignments[obstacle.id]}
-        <button class:active={activePiece===index} onclick={()=>{activePiece=index;if(!toolId)placePiece(index,selected)}}>
-          P{index+1}(x): <b>{toolId?profileName(traceTools[toolId].profile):'empty'}</b>
-        </button>
-      {/each}
-    </div>
-
-    <div class="interval-help">
-      <b>Current piecewise rule</b>
-      {#each challenge.obstacles as obstacle,index}
-        {@const toolId=assignments[obstacle.id]}
-        <span><b>P{index+1}(x)</b> = {toolId?profileName(traceTools[toolId].profile):'—'} · {Math.round(nodes[index].x)} ≤ x {index<2?'<':'≤'} {Math.round(nodes[index+1].x)}</span>
-      {/each}
-    </div>
-
-    <div class="actions"><button class="primary" disabled={running} onclick={play}>Run the path ↗</button><button class="quiet" disabled={running} onclick={resetDemo}>Reset demo</button><button class="quiet" onclick={hint}>A little hint</button></div>
+    <div class="interval-help"><b>How the waves combine</b><span>Pᵢ(x) = Aᵢ φᵢ((x − Cᵢ) / Wᵢ)</span><span><b>Route L(x) = P₁(x) + P₂(x) + P₃(x)</b></span></div>
+    <div class="placements">{#each challenge.obstacles as obstacle,index}{@const item=assignments[obstacle.id]}<button class:active={selectedPulse===index} onclick={()=>{selectedPulse=index;if(!item)place(index,selectedTool)}}>Wave {index+1}: <b>{item?name(traceTools[item.tool].profile):'empty'}</b></button>{/each}</div>
+    {#if active}
+      <div class="wave-controls">
+        <label><span>Position <b>{active.center}</b></span><input type="range" min={challenge.obstacles[selectedPulse].bounds[0]} max={challenge.obstacles[selectedPulse].bounds[1]} value={active.center} oninput={event=>update(selectedPulse,{center:+event.currentTarget.value})}></label>
+        <label><span>Width <b>{active.width}</b></span><input type="range" min="70" max="320" value={active.width} oninput={event=>update(selectedPulse,{width:+event.currentTarget.value})}></label>
+        <label><span>Amplitude <b>{active.amplitude}</b></span><input type="range" min="35" max="210" value={active.amplitude} oninput={event=>update(selectedPulse,{amplitude:+event.currentTarget.value})}></label>
+      </div>
+    {:else}<div class="interval-help"><b>Select a wave slot</b><span>Its position, width, and amplitude controls will appear here.</span></div>{/if}
+    <div class="actions"><button class="primary" disabled={running} onclick={play}>Run the journey ↗</button><button class="quiet" disabled={running} onclick={reset}>Reset waves</button><button class="quiet" onclick={hint}>A little hint</button></div>
   </div>
 </div>
+
+<style>
+  .wave-controls{display:grid;gap:.7rem;padding:.85rem;border:1px solid #376579;border-radius:12px;background:#183b49}
+  .wave-controls label{display:grid;gap:.25rem}.wave-controls span{display:flex;justify-content:space-between;font-size:.82rem}.wave-controls input{width:100%;accent-color:#8ce8eb}
+</style>

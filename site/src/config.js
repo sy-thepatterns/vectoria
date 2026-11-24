@@ -22,33 +22,34 @@ export const shiftLevels = [
 ];
 
 export const traceTools = {
-  rope: { label: 'Rope', icon: '⌒', profile: 'arc', height: 35, colour: '#8ce8eb' },
-  ladder: { label: 'Ladder', icon: '╱', profile: 'linear', height: 0, colour: '#ffda92' },
-  jetpack: { label: 'Jetpack', icon: '⌁', profile: 'lift', height: 55, colour: '#b8a0f5' },
+  rope: { label: 'Rope', icon: '∿', profile: 'sine', colour: '#8ce8eb' },
+  ladder: { label: 'Ladder', icon: '△', profile: 'triangle', colour: '#ffda92' },
+  jetpack: { label: 'Jetpack', icon: '▔', profile: 'smooth-square', colour: '#b8a0f5' },
 };
 
-// Each socket selects the rule between two shared nodes. Moving an interior node
-// changes both neighbouring pieces, so the finished piecewise route stays continuous.
 const piecewiseJourney = [
-  { id: 'small', order: 1, label: 'section 1', tool: 'rope', socket: [135, 210], clearance: [75, 195], bounds: [35, 250], defaultInterval: [55, 220], zone: [35, 205] },
-  { id: 'high', order: 2, label: 'section 2', tool: 'ladder', socket: [345, 140], clearance: [225, 455], bounds: [175, 500], defaultInterval: [205, 475], zone: [205, 460] },
-  { id: 'cliff', order: 3, label: 'section 3', tool: 'jetpack', socket: [525, 92], clearance: [475, 595], bounds: [420, 685], defaultInterval: [450, 625], zone: [460, 685] },
+  { id: 'small', order: 1, tool: 'rope', socket: [135, 210], clearance: [75, 195], bounds: [35, 250] },
+  { id: 'high', order: 2, tool: 'ladder', socket: [345, 140], clearance: [225, 455], bounds: [175, 500] },
+  { id: 'cliff', order: 3, tool: 'jetpack', socket: [525, 92], clearance: [475, 595], bounds: [420, 685] },
 ];
 
+// Each item creates a bounded pulse P(x). The finished route is the
+// superposition P1(x) + P2(x) + P3(x).
 export const traceLevels = [
   {
-    id: 'trace-1', version: 6, difficulty: 'Place the pieces', showToolHint: true,
+    id: 'trace-1', version: 7, difficulty: 'Guided pulses', showToolHint: true,
     obstacles: piecewiseJourney,
   },
   {
-    id: 'trace-2', version: 6, difficulty: 'Move the joins', showToolHint: true,
+    id: 'trace-2', version: 7, difficulty: 'Tune the waves', showToolHint: true,
     obstacles: piecewiseJourney,
   },
   {
-    id: 'trace-3', version: 6, difficulty: 'Build without hints', showToolHint: false,
+    id: 'trace-3', version: 7, difficulty: 'Superposition', showToolHint: false,
     obstacles: piecewiseJourney,
   },
 ];
+
 export const battleLevels = [
   { id: 'battle-1', version: 2, difficulty: 'Result shown', enemy: { x: -1.5, y: .6 }, drift: { x: 0, y: 0 }, safe: { x: .5, y: 1.3 }, radius: .9, support: 'result' },
   { id: 'battle-2', version: 2, difficulty: 'Components only', enemy: { x: 1.3, y: -.8 }, drift: { x: -.5, y: .4 }, safe: { x: -.2, y: 1.1 }, radius: .8, support: 'components' },
