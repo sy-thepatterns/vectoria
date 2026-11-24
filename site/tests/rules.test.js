@@ -31,8 +31,10 @@ test('TRACE accepts complete pulse parameters and diagnoses invalid waves', () =
     }]));
     assert.deepEqual(pulseTraceCheck(c, assignments), { ok: true });
     const first = c.obstacles[0].id;
-    assignments[first].tool = 'invalid'; assert.equal(pulseTraceCheck(c, assignments).reason, 'tool');
-    assignments[first].tool = c.obstacles[0].tool; assignments[first].frequency = 0;
+    assignments[first].tool = 'invalid';
+    if (c.obstacles[0].tool === 'any') assert.equal(pulseTraceCheck(c, assignments).ok, true);
+    else assert.equal(pulseTraceCheck(c, assignments).reason, 'tool');
+    assignments[first].tool = c.obstacles[0].tool === 'any' ? 'rope' : c.obstacles[0].tool; assignments[first].frequency = 0;
     assert.equal(pulseTraceCheck(c, assignments).reason, 'parameters');
     delete assignments[first]; assert.equal(pulseTraceCheck(c, assignments).reason, 'missing');
   }
@@ -40,6 +42,22 @@ test('TRACE accepts complete pulse parameters and diagnoses invalid waves', () =
 test('TRACE difficulty progresses from one wave to two and then four', () => {
   assert.deepEqual(traceLevels.map(level => level.obstacles.length), [1, 2, 4]);
   assert.ok(traceLevels.every(level => level.startX === 35 && level.finishX === 685));
+});
+test('guided TRACE accepts every waveform on the same terrain', () => {
+  const challenge = traceLevels[0], slot = challenge.obstacles[0];
+  for (const tool of ['rope', 'ladder', 'jetpack']) {
+    assert.deepEqual(pulseTraceCheck(challenge, {
+      [slot.id]: { tool, amplitude: 55, frequency: 3, phase: 0 },
+    }), { ok: true });
+  }
+  for (const profile of ['sine', 'triangle', 'smooth-square']) {
+    for (let step = 0; step <= 200; step++) {
+      const u = step / 200;
+      const terrainY = 280 - 40 * Math.max(0, Math.sin(2 * Math.PI * 3 * u));
+      const waveY = 225 - 55 * periodicWaveValue(profile, 3 * u);
+      assert.ok(waveY <= terrainY + 1);
+    }
+  }
 });
 test('periodic TRACE waves repeat across the full domain', () => {
   for (const profile of ['sine', 'triangle', 'smooth-square']) {

@@ -28,6 +28,7 @@ export const traceTools = {
 };
 
 const sineA = { id: 'sine-a', tool: 'rope' };
+const guidedWave = { id: 'guided-wave', tool: 'any' };
 const triangleA = { id: 'triangle-a', tool: 'ladder' };
 const squareA = { id: 'square-a', tool: 'jetpack' };
 const sineB = { id: 'sine-b', tool: 'rope' };
@@ -36,9 +37,9 @@ const sineB = { id: 'sine-b', tool: 'rope' };
 // more full-width components; they never assign one pulse to one hill.
 export const traceLevels = [
   {
-    id: 'trace-1', version: 9, difficulty: 'Tune one wave', showToolHint: true,
-    instruction: 'Tune one full-width wave.', startX: 35, finishX: 685, baseline: 185,
-    obstacles: [sineA],
+    id: 'trace-1', version: 10, difficulty: 'Tune one wave', showToolHint: false,
+    instruction: 'Match three repeating hills.', startX: 35, finishX: 685, baseline: 225,
+    obstacles: [guidedWave],
   },
   {
     id: 'trace-2', version: 9, difficulty: 'Combine two waves', showToolHint: true,

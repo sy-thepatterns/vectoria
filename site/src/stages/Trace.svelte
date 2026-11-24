@@ -7,7 +7,7 @@
   let { feedback, complete } = $props();
   const terrain=[[35,294],[90,270],[130,260],[170,270],[220,300],[260,275],[300,240],[349,197],[410,235],[463,295],[486,295],[486,145],[530,145],[575,250],[630,235],[685,225]];
   const presets=[
-    [{amplitude:45,frequency:3.4,phase:100}],
+    [{amplitude:35,frequency:2.5,phase:0}],
     [{amplitude:26,frequency:3.69,phase:188},{amplitude:72,frequency:1,phase:194}],
     [{amplitude:48,frequency:3.63,phase:250},{amplitude:29,frequency:1.46,phase:96},{amplitude:11,frequency:3.97,phase:31},{amplitude:47,frequency:.58,phase:294}]
   ];
@@ -17,6 +17,10 @@
   const active=$derived(assignments[challenge.obstacles[selectedWave]?.id]);
 
   function terrainY(x){
+    if(level===0){
+      const u=(clamp(x,challenge.startX,challenge.finishX)-challenge.startX)/(challenge.finishX-challenge.startX);
+      return 280-40*Math.max(0,Math.sin(2*Math.PI*3*u));
+    }
     for(let i=1;i<terrain.length;i++){const[x1,y1]=terrain[i-1],[x2,y2]=terrain[i];if(x<=x2)return y1+(y2-y1)*(x-x1)/(x2-x1)}
     return terrain.at(-1)[1];
   }
@@ -93,8 +97,10 @@
     gradient.append('stop').attr('stop-color','#396f83');gradient.append('stop').attr('offset',1).attr('stop-color','#c8dbc3');
     s.append('rect').attr('width',720).attr('height',400).attr('fill','url(#trace-sky)');
     for(const y of [90,150,210,270])s.append('line').attr('x1',35).attr('x2',685).attr('y1',y).attr('y2',y).attr('stroke','#dff8f2').attr('opacity',.14);
-    s.append('path').attr('d','M0 312 Q70 310 101 267 Q148 252 184 300 Q226 317 246 288 Q286 205 329 209 Q381 207 413 305 L486 305 L486 144 L530 144 Q555 155 578 250 Q611 268 720 230 L720 400 L0 400Z').attr('fill','#6fa67d').attr('stroke','#c3e2a6').attr('stroke-width',4);
     const line=d3.line().curve(d3.curveLinear);
+    const ground=line(d3.range(0,722,2).map(x=>[x,terrainY(x)]));
+    s.append('path').attr('d',`${ground} L720 400 L0 400Z`).attr('fill','#6fa67d').attr('stroke','#c3e2a6').attr('stroke-width',4);
+    if(level===0)[89,306,522].forEach((x,index)=>s.append('text').attr('x',x).attr('y',terrainY(x)-12).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',9).attr('font-weight',900).text(`REPEAT ${index+1}`));
     challenge.obstacles.forEach((slot,index)=>{const item=assignments[slot.id];if(!item)return;
       s.append('path').attr('d',line(points(x=>componentY(item,x)))).attr('fill','none').attr('stroke',traceTools[item.tool].colour).attr('stroke-width',5).attr('opacity',.55).attr('pointer-events','none');drawHandle(s,index,item);
     });
@@ -117,7 +123,7 @@
   function hint(){
     const missing=challenge.obstacles.findIndex(slot=>!assignments[slot.id]);if(missing>=0){feedback(`Add the ${waveName(traceTools[challenge.obstacles[missing].tool].profile)} as wave ${missing+1}.`);return}
     const wrong=challenge.obstacles.findIndex(slot=>assignments[slot.id].tool!==slot.tool);if(wrong>=0){feedback(`Wave ${wrong+1} needs the ${waveName(traceTools[challenge.obstacles[wrong].tool].profile)}.`);return}
-    if(level===0)feedback('Try amplitude 60, frequency 4.00, and phase near 128°.');
+    if(level===0)feedback('Count the three equal hills: try frequency 3. Keep phase at 0°, then raise amplitude toward 55.');
     else feedback('The thick white route is the sum. Adjust the selected component where the white curve meets terrain.');
   }
   $effect(()=>{assignments;level;selectedWave;collision;walker;draw()});
@@ -129,7 +135,7 @@
   <div class="control-panel">
     <span class="eyebrow">DIFFICULTY {level+1} · {challenge.difficulty} · {level+1} / {traceLevels.length}</span>
     <h3>{challenge.instruction}</h3>
-    <p>Every coloured wave spans the full journey. The thick white curve is their sum; only the blob can collide with terrain.</p>
+    <p>{level===0?'Choose any wave shape. The three equal hills guide its frequency, phase, and height.':'Every coloured wave spans the full journey. The thick white curve is their sum.'} Only the blob can collide with terrain.</p>
     <div class="tool-list" role="group" aria-label="Draggable wave shapes">
       {#each Object.entries(traceTools) as [id,tool]}<button class="choice-card trace-tool" class:active={selectedTool===id} style={`--tool-colour:${tool.colour}`} draggable="true" ondragstart={event=>dragTool(event,id)} onclick={()=>selectTool(id)} aria-pressed={selectedTool===id}><span class="tool-icon">{tool.icon}</span><span><b>{tool.label}</b><small>{waveName(tool.profile)}</small></span></button>{/each}
     </div>

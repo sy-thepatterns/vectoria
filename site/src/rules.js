@@ -67,7 +67,7 @@ export function pulseTraceCheck(challenge, assignments) {
   for (let index = 0; index < challenge.obstacles.length; index++) {
     const obstacle = challenge.obstacles[index], answer = assignments[obstacle.id];
     if (!answer) return { ok: false, obstacle, index, reason: 'missing' };
-    if (answer.tool !== obstacle.tool) return { ok: false, obstacle, index, reason: 'tool' };
+    if (obstacle.tool !== 'any' && answer.tool !== obstacle.tool) return { ok: false, obstacle, index, reason: 'tool' };
     const localized = [answer.center, answer.width, answer.amplitude].every(Number.isFinite)
       && answer.width > 0 && answer.amplitude > 0;
     const periodic = [answer.frequency, answer.phase, answer.amplitude].every(Number.isFinite)
