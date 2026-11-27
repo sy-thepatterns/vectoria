@@ -1,98 +1,14 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Vectoria A2 Poster Preview</title>
-  <link rel="stylesheet" href="../shared.css">
-  <style>
-    @page{size:A2 portrait;margin:0}
-    .a2{width:840px;height:1188px;padding:42px}
-    .poster-sheet{height:100%;padding:38px 42px 34px;display:grid;grid-template-rows:auto 520px 1fr;gap:22px;transform:rotate(-.35deg)}
-    .poster-head{display:flex;justify-content:space-between;align-items:center}
-    .poster-head .micro{font-size:12px;font-weight:900;letter-spacing:.12em;text-align:right}
-    .hero{position:relative;padding-top:12px;border-bottom:3px dashed var(--ink)}
-    .hero h1{font-size:61px;letter-spacing:-.045em;max-width:700px}
-    .hero h1 span{color:var(--coral);text-shadow:2px 2px 0 var(--ink);-webkit-text-stroke:1px var(--ink)}
-    .hero .lead{margin-top:15px;width:500px;font-size:21px;font-weight:900}
-    .hero-scene{position:absolute;left:0;right:0;bottom:20px;height:218px;border:3px solid var(--ink);border-radius:25px;background:var(--paper);background-image:linear-gradient(#7660d61a 1px,transparent 1px),linear-gradient(90deg,#7660d61a 1px,transparent 1px);background-size:28px 28px;box-shadow:7px 7px 0 var(--ink);overflow:hidden}
-    .hero-scene .route{position:absolute;left:56px;width:280px;bottom:64px;height:72px;border-top:7px dotted var(--coral);border-radius:50%;transform:rotate(-5deg)}
-    .hero-scene .flag{position:absolute;left:56px;top:48px;width:80px}
-    .hero-scene .blob{width:118px;left:70px;bottom:21px;transform:rotate(4deg)}
-    .hero-scene .spark{width:42px;left:208px;top:32px}
-    .play-callout{position:absolute;right:18px;top:14px;bottom:14px;width:300px;border:4px solid var(--ink);border-radius:20px;background:var(--yellow);box-shadow:5px 5px 0 var(--coral);display:grid;grid-template-columns:115px 138px;align-items:center;gap:9px;padding:14px}
-    .play-callout h2{font-family:inherit;font-size:30px;line-height:.95;text-align:center;transform:rotate(-2deg)}
-    .play-callout h2 span{display:block;margin-top:8px;font-size:11px;letter-spacing:.08em}
-    .play-callout .qr-placeholder{width:138px;height:138px;background-size:18px 18px}
-    .play-callout .qr-placeholder span{bottom:-25px}
-    .chapters{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-    .chapter{position:relative;overflow:hidden;border:3px solid var(--ink);border-radius:24px;padding:22px 20px 18px;background:var(--white);box-shadow:7px 7px 0 var(--ink)}
-    .chapter.shift{background:#d8eee5}.chapter.battle{background:#dfd9f2}
-    .chapter-num{font-size:12px;font-weight:900;letter-spacing:.12em;color:#9d2f4b}
-    .chapter h2{font-size:38px;margin:7px 0 8px}
-    .chapter h3{font-family:inherit;font-size:19px;line-height:1.08;margin-top:8px;text-align:center}
-    .chapter .art{height:205px;margin:4px auto 6px;position:relative;border:3px solid var(--ink);border-radius:20px;background:#fffdf5a8;overflow:hidden}
-    .shift .land{position:absolute;width:235px;left:18px;bottom:18px;transform:rotate(-7deg)}
-    .shift .mini-blob{position:absolute;width:70px;left:82px;bottom:57px;z-index:4}
-    .shift .goal-flag{position:absolute;width:72px;right:20px;top:42px;z-index:5}
-    .shift .goal-route{position:absolute;left:135px;right:44px;top:96px;border-top:5px dotted var(--coral);transform:rotate(-12deg)}
-    .battle .fighter-left,.battle .fighter-right{position:absolute;width:77px;bottom:39px;z-index:4}
-    .battle .fighter-left{left:20px}.battle .fighter-right{right:20px;transform:scaleX(-1)}
-    .arrow-sword{position:absolute;z-index:6;width:122px;height:13px;border:3px solid var(--ink);border-radius:8px;background:var(--coral);transform-origin:left center}
-    .arrow-sword::before{content:"";position:absolute;left:-19px;top:-9px;width:15px;height:25px;border:3px solid var(--ink);border-radius:5px;background:var(--yellow)}
-    .arrow-sword::after{content:"";position:absolute;right:-22px;top:-10px;border-left:25px solid var(--ink);border-top:14px solid transparent;border-bottom:14px solid transparent}
-    .battle .sword-a{left:76px;top:82px;transform:rotate(-22deg)}
-    .battle .sword-b{left:223px;top:72px;transform:rotate(155deg);background:var(--violet)}
-    .math-label{position:absolute;left:10px;right:10px;bottom:13px;white-space:nowrap;border:3px solid var(--ink);border-radius:999px;background:var(--yellow);padding:7px 4px;text-align:center;font-size:11px;font-weight:1000;letter-spacing:.03em;z-index:8}
-  </style>
-</head>
-<body>
-  <main class="print-frame a2" aria-label="A2 portrait poster, 420 by 594 millimetres">
-    <div class="trim-label">A2 TRIM · 420 × 594 MM</div>
-    <section class="poster-sheet paper">
-      <header class="poster-head">
-        <div class="brand"><span class="brand-mark">✦</span>VECTORIA</div>
-        <div class="micro">TEMASEK POLYTECHNIC<br>MATH ADVENTURE</div>
-      </header>
-      <section class="hero">
-        <span class="eyebrow">No formulas needed to begin</span>
-        <h1>EXPLORE WHAT<br><span>POLYTECHNIC MATH</span><br>IS LIKE.</h1>
-        <p class="lead">Follow this little blob on their adventure—and make the maths move.</p>
-        <div class="hero-scene">
-          <div class="route"></div>
-          <img class="flag" src="../../assets-for-design/svg/motif-destination-flag.svg" alt="Destination flag">
-          <img class="blob cutout" src="../../assets-for-design/svg/blob-player-coral.svg" alt="The Vectoria blob">
-          <img class="spark" src="../../assets-for-design/svg/motif-spark.svg" alt="">
-          <div class="play-callout">
-            <h2>SCAN<br>TO PLAY<span>TEMPORARY QR</span></h2>
-            <div class="qr-placeholder" aria-label="Temporary QR code"><i></i><span>REPLACE WITH FINAL QR</span></div>
-          </div>
-        </div>
-      </section>
-      <section class="chapters">
-        <article class="chapter shift">
-          <span class="chapter-num">CHAPTER 01</span><h2>SHIFT</h2>
-          <div class="art">
-            <img class="land" src="../../assets-for-design/svg/shift-land-shape.svg" alt="Crooked paper world">
-            <img class="mini-blob cutout" src="../../assets-for-design/svg/blob-player-coral.svg" alt="Blob">
-            <div class="goal-route"></div>
-            <img class="goal-flag" src="../../assets-for-design/svg/motif-destination-flag.svg" alt="Goal flag">
-            <div class="math-label">TRANSFORM → FLAG</div>
-          </div>
-          <h3>MATRIX TRANSFORMATIONS TO HELP THEM!</h3>
-        </article>
-        <article class="chapter battle">
-          <span class="chapter-num">CHAPTER 02</span><h2>BATTLE</h2>
-          <div class="art">
-            <img class="fighter-left cutout" src="../../assets-for-design/svg/blob-player-coral.svg" alt="Player blob">
-            <img class="fighter-right cutout" src="../../assets-for-design/svg/blob-enemy-violet.svg" alt="Rival blob">
-            <span class="arrow-sword sword-a"></span><span class="arrow-sword sword-b"></span>
-            <div class="math-label">ADD VECTORS → STRIKE!</div>
-          </div>
-          <h3>VECTOR ADDITION TO FIGHT!</h3>
-        </article>
-      </section>
-    </section>
-  </main>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vectoria A2 Poster Preview</title><link rel="stylesheet" href="../shared.css"><style>
+@page{size:A2 portrait;margin:0}.a2{width:840px;height:1188px;padding:42px}.poster-sheet{height:100%;padding:38px 42px 34px;display:grid;grid-template-rows:auto 360px 1fr 155px;gap:22px;transform:rotate(-.35deg)}
+.poster-head{display:flex;justify-content:space-between;align-items:center}.poster-head .micro{font-size:12px;font-weight:900;letter-spacing:.12em;text-align:right}
+.hero{position:relative;padding-top:18px}.hero h1{font-size:67px;letter-spacing:-.045em;max-width:700px}.hero h1 span{color:var(--coral);text-shadow:2px 2px 0 var(--ink);-webkit-text-stroke:1px var(--ink)}.hero .lead{margin-top:20px;width:510px;font-size:24px;font-weight:900}.hero .blob{width:145px;right:38px;bottom:18px;transform:rotate(4deg)}.hero .route{position:absolute;right:160px;bottom:67px;width:180px;border-top:5px dotted var(--coral);transform:rotate(-8deg)}.hero .flag{position:absolute;right:300px;bottom:67px;width:60px}.hero .spark{width:42px;right:10px;top:30px}
+.chapters{display:grid;grid-template-columns:1fr 1fr;gap:20px}.chapter{position:relative;overflow:hidden;border:3px solid var(--ink);border-radius:24px;padding:24px 22px;background:var(--white);box-shadow:7px 7px 0 var(--ink)}.chapter.shift{background:#d8eee5}.chapter.battle{background:#dfd9f2}.chapter-num{font-size:12px;font-weight:900;letter-spacing:.12em;color:#9d2f4b}.chapter h2{font-size:38px;margin:8px 0 13px}.chapter h3{font-family:inherit;font-size:21px;line-height:1.08;margin-bottom:9px}.chapter p{font-size:15px;font-weight:700;max-width:280px}.chapter .art{height:115px;margin:8px auto 14px;position:relative}.chapter .land{position:absolute;width:210px;left:42px;bottom:0}.chapter .mini-blob{position:absolute;width:58px;left:130px;bottom:30px}.chapter .fighter-left,.chapter .fighter-right{position:absolute;width:68px;bottom:14px}.chapter .fighter-left{left:17px}.chapter .fighter-right{right:17px;transform:scaleX(-1)}.vector-arrow{position:absolute;height:7px;background:var(--coral);border:2px solid var(--ink);transform-origin:left center}.vector-arrow::after{content:"";position:absolute;right:-10px;top:-7px;border-left:13px solid var(--ink);border-top:8px solid transparent;border-bottom:8px solid transparent}.v1{width:92px;left:93px;top:51px;transform:rotate(-14deg)}.v2{width:80px;right:93px;top:55px;transform:rotate(162deg);background:var(--violet)}
+.cta{border-top:3px dashed var(--ink);padding-top:20px;display:flex;align-items:center;justify-content:space-between;gap:24px}.cta-copy h2{font-size:39px}.cta-copy p{font-size:16px;font-weight:800;margin-top:8px}.cta-copy .note{margin-top:10px;font-size:12px;color:#615573}.footer-line{position:absolute;left:74px;right:74px;bottom:48px;height:3px;background:var(--ink)}
+</style></head><body><main class="print-frame a2" aria-label="A2 portrait poster, 420 by 594 millimetres"><div class="trim-label">A2 TRIM · 420 × 594 MM</div><section class="poster-sheet paper">
+<header class="poster-head"><div class="brand"><span class="brand-mark">✦</span>VECTORIA</div><div class="micro">TEMASEK POLYTECHNIC<br>MATH ADVENTURE</div></header>
+<section class="hero"><span class="eyebrow">No formulas needed to begin</span><h1>EXPLORE WHAT<br><span>POLYTECHNIC MATH</span><br>IS LIKE.</h1><p class="lead">Follow this little blob on their adventure—and make the maths move.</p><div class="route"></div><img class="flag" src="../../assets-for-design/svg/motif-destination-flag.svg" alt=""><img class="blob cutout" src="../../assets-for-design/svg/blob-player-coral.svg" alt="The Vectoria blob"><img class="spark" src="../../assets-for-design/svg/motif-spark.svg" alt=""></section>
+<section class="chapters"><article class="chapter shift"><span class="chapter-num">CHAPTER 01</span><h2>SHIFT</h2><div class="art"><img class="land" src="../../assets-for-design/svg/shift-land-shape.svg" alt="Paper island"><img class="mini-blob" src="../../assets-for-design/svg/blob-player-coral.svg" alt=""></div><h3>MATRIX TRANSFORMATIONS TO HELP THEM!</h3><p>Rotate, stretch, shear and move a crooked paper world until the path lines up.</p></article>
+<article class="chapter battle"><span class="chapter-num">CHAPTER 02</span><h2>BATTLE</h2><div class="art"><img class="fighter-left" src="../../assets-for-design/svg/blob-player-coral.svg" alt="Player blob"><img class="fighter-right" src="../../assets-for-design/svg/blob-enemy-violet.svg" alt="Rival blob"><span class="vector-arrow v1"></span><span class="vector-arrow v2"></span></div><h3>VECTOR ADDITION TO FIGHT!</h3><p>Combine direction and strength to launch attacks, counter your rival and win the battle.</p></article></section>
+<section class="cta"><div class="cta-copy"><h2>SCAN TO START THE ADVENTURE</h2></div><div class="qr-block"><div class="qr-placeholder" aria-label="Temporary QR code"><i></i><span>REPLACE WITH FINAL QR</span></div></div></section>
+</section></main></body></html>
+
