@@ -4,9 +4,10 @@
   import { shiftLevels } from '../config.js';
   import { applyOperations, shiftMatch } from '../rules.js';
   import { drawBlob } from '../fourier-art.js';
+  import FourierIcon from '../components/FourierIcon.svelte';
 
   let { feedback, complete } = $props();
-  const labels = { rotate: '↻ Rotate', stretch: '↔ Stretch', shear: '⇢ Shear', move: '✦ Move' };
+  const labels = { rotate: 'Rotate', stretch: 'Stretch', shear: 'Shear', move: 'Move' };
   const terrain = [{x:-3.2,y:-1.6},{x:-2.6,y:.2},{x:-1.1,y:.6},{x:.4,y:-.5},{x:2.5,y:-1.5}];
   let svg;
   let level = $state(0);
@@ -33,9 +34,15 @@
       .attr('d', line => d3.line()(line.map(point => screen(applyOperations(steps, point)))))
       .attr('fill', 'none').attr('stroke', '#8f80c9').attr('stroke-width', 1.25).attr('opacity', .55);
 
-    const polygon = (operations, fill, stroke, dash) => s.append('path')
-      .attr('d', d3.line().curve(d3.curveLinearClosed)(terrain.map(point => screen(applyOperations(operations, point)))))
-      .attr('fill', fill).attr('stroke', stroke).attr('stroke-width', 3).attr('stroke-dasharray', dash || null);
+    const polygon = (operations, fill, stroke, dash) => {
+      const offsets = [[-.5,.4],[.6,-.5],[-.4,.7],[.7,.3],[-.6,-.4]];
+      const shape = d3.line().curve(d3.curveLinearClosed)(terrain.map((point,index) => {
+        const [x,y] = screen(applyOperations(operations, point));
+        return [x + offsets[index][0], y + offsets[index][1]];
+      }));
+      s.append('path').attr('d', shape).attr('fill', '#fffdf5').attr('stroke', '#fffdf5').attr('stroke-width', 13).attr('stroke-linejoin', 'round');
+      return s.append('path').attr('d', shape).attr('fill', fill).attr('stroke', stroke).attr('stroke-width', 3).attr('stroke-dasharray', dash || null).attr('stroke-linejoin', 'round');
+    };
     polygon(target.operations, '#ffd84d55', '#f2a900', '8 6');
     polygon(steps, '#70dfba', '#251a3b');
 
@@ -96,7 +103,7 @@
       <div class="step-tabs" role="tablist" aria-label="Transformation order">
         {#each steps as item, index}
           <button class:active={activeStep === index} onclick={() => activeStep = index} role="tab" aria-selected={activeStep === index}>
-            <b>{index + 1}</b> {labels[item.kind].replace(/^\S+\s/, '')} <small>{item.amount}</small>
+            <b>{index + 1}</b> {labels[item.kind]} <small>{item.amount}</small>
           </button>
         {/each}
       </div>
@@ -104,7 +111,7 @@
 
     <div class="card-grid" role="group" aria-label="Transformation cards">
       {#each Object.entries(labels) as [id, label]}
-        <button class="choice-card" class:active={step.kind === id} onclick={() => choose(id)} aria-pressed={step.kind === id}>{label}</button>
+        <button class="choice-card shift-card" class:active={step.kind === id} onclick={() => choose(id)} aria-pressed={step.kind === id}><FourierIcon name={id} size={29} /><span>{label}</span></button>
       {/each}
     </div>
     <label class="slider-head" for="warp"><span>{target.operations.length > 1 ? `Step ${activeStep + 1} strength` : 'Warp strength'}</span><output>{step.amount}</output></label>

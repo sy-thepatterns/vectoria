@@ -4,6 +4,7 @@
   import { traceLevels, traceTools } from '../config.js';
   import { clamp, periodicWaveValue, pulseTraceCheck } from '../rules.js';
   import { drawBlob as drawFourierBlob } from '../fourier-art.js';
+  import FourierIcon from '../components/FourierIcon.svelte';
 
   let { feedback, complete } = $props();
   const presets=[
@@ -170,7 +171,7 @@
     <h3>{challenge.instruction}</h3>
     <p>{level===0?'Choose any wave shape. It begins safely fitted to the three repeating hills.':'Every coloured wave begins close to a safe fit; the thick white curve is their sum.'} Sliders are optional exploration.</p>
     <div class="tool-list" role="group" aria-label="Draggable wave shapes">
-      {#each Object.entries(traceTools) as [id,tool]}<button class="choice-card trace-tool" class:active={selectedTool===id} style={`--tool-colour:${tool.colour}`} draggable="true" ondragstart={event=>dragTool(event,id)} onclick={()=>selectTool(id)} aria-pressed={selectedTool===id}><span class="tool-icon">{tool.icon}</span><span><b>{tool.label}</b><small>{waveName(tool.profile)}</small></span></button>{/each}
+      {#each Object.entries(traceTools) as [id,tool]}<button class="choice-card trace-tool" class:active={selectedTool===id} style={`--tool-colour:${tool.colour}`} draggable="true" ondragstart={event=>dragTool(event,id)} onclick={()=>selectTool(id)} aria-pressed={selectedTool===id}><span class="tool-icon"><FourierIcon name={id} colour={tool.colour} size={31} /></span><span><b>{tool.label}</b><small>{waveName(tool.profile)}</small></span></button>{/each}
     </div>
     <div class="interval-help"><b>Superposition</b><span>Wᵢ(x) = Aᵢ φᵢ(fᵢx + θᵢ)</span><span><b>L(x) = Σ Wᵢ(x)</b> · the white route</span></div>
     <div class="placements">{#each challenge.obstacles as slot,index}{@const item=assignments[slot.id]}<button class:active={selectedWave===index} onclick={()=>{selectedWave=index;if(!item)place(index,selectedTool)}}>Wave {index+1}: <b>{item?waveName(traceTools[item.tool].profile):'empty'}</b></button>{/each}</div>

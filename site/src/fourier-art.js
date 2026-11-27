@@ -38,6 +38,16 @@ export function transform(points, closed = true) {
   });
 }
 
+export function mutateSource(source, amount = 0, seed = 1) {
+  if (!amount) return source;
+  let state = seed >>> 0;
+  const random = () => {
+    state = (1664525 * state + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  return source.map(([x, y]) => [x + (random() - .5) * amount, y + (random() - .5) * amount]);
+}
+
 export function reconstruct(source, { closed = true, harmonics = 18, samples = 120, time = 0, wiggle = 0 } = {}) {
   const coefficients = transform(resample(source, 64, closed), closed);
   return Array.from({ length: samples }, (_, index) => {
@@ -58,7 +68,7 @@ export function reconstruct(source, { closed = true, harmonics = 18, samples = 1
 
 export function pathData(source, options = {}) {
   const closed = options.closed ?? true;
-  const points = reconstruct(source, { ...options, closed });
+  const points = reconstruct(mutateSource(source, options.mutate ?? .45, options.seed ?? 1), { ...options, closed });
   return points.map(([x, y], index) => `${index ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ') + (closed ? ' Z' : '');
 }
 
@@ -77,6 +87,38 @@ export const artData = {
   pencil: [[-48,-5],[30,-5],[48,0],[30,5],[-48,5],[-55,0]]
 };
 
+export const iconLayers = {
+  rope: [
+    { source: [[-26,7],[-19,-5],[-10,-11],[0,-10],[10,-3],[18,9],[26,4]], closed: false }
+  ],
+  ladder: [
+    { source: [[-18,-25],[-18,25]], closed: false }, { source: [[18,-25],[18,25]], closed: false },
+    ...[-18,-6,6,18].map(y => ({ source: [[-18,y],[18,y]], closed: false }))
+  ],
+  jetpack: [
+    { source: [[-15,-20],[12,-20],[19,-8],[18,16],[8,23],[-13,20],[-19,8]], closed: true, fill: true },
+    { source: [[-12,21],[-7,30],[-1,22]], closed: false }, { source: [[8,23],[13,30],[17,20]], closed: false }
+  ],
+  rotate: [
+    { source: [[19,10],[12,20],[-2,25],[-16,19],[-24,7],[-23,-8],[-15,-20],[-2,-25],[12,-20],[20,-10]], closed: false },
+    { source: [[17,-20],[23,-10],[12,-9]], closed: true, fill: true }
+  ],
+  stretch: [
+    { source: [[-23,0],[23,0]], closed: false },
+    { source: [[-23,0],[-13,-9],[-13,9]], closed: true, fill: true },
+    { source: [[23,0],[13,-9],[13,9]], closed: true, fill: true }
+  ],
+  shear: [
+    { source: [[-22,18],[-8,-18],[22,-18],[8,18]], closed: true },
+    { source: [[-26,25],[18,25]], closed: false }, { source: [[18,25],[10,19],[10,30]], closed: true, fill: true }
+  ],
+  move: [
+    { source: [[0,-25],[0,25]], closed: false }, { source: [[-25,0],[25,0]], closed: false },
+    { source: [[0,-25],[-7,-16],[7,-16]], closed: true, fill: true }, { source: [[0,25],[-7,16],[7,16]], closed: true, fill: true },
+    { source: [[-25,0],[-16,-7],[-16,7]], closed: true, fill: true }, { source: [[25,0],[16,-7],[16,7]], closed: true, fill: true }
+  ]
+};
+
 export function appendFourierPath(selection, source, options = {}) {
   const path = selection.append('path').attr('d', pathData(source, options));
   if (options.fill !== undefined) path.attr('fill', options.fill);
@@ -88,7 +130,8 @@ export function appendFourierPath(selection, source, options = {}) {
 
 export function drawBlob(selection, { x, y, scale = 1, fill = '#ff637f', stroke = '#251a3b', label, time = 0 } = {}) {
   const group = selection.append('g').attr('class', 'fourier-blob').attr('transform', `translate(${x} ${y}) scale(${scale})`);
-  appendFourierPath(group, artData.blob, { fill, stroke, width: 2.6 / scale, time, wiggle: .35 });
+  appendFourierPath(group, artData.blob, { fill: '#fffdf5', stroke: '#fffdf5', width: 10 / scale, time, wiggle: .35, mutate: .7, seed: 17 });
+  appendFourierPath(group, artData.blob, { fill, stroke, width: 2.6 / scale, time, wiggle: .35, mutate: .7, seed: 17 });
   [-11, 11].forEach(offset => appendFourierPath(group.append('g').attr('transform', `translate(${offset} -7) scale(.45)`), artData.eye, { fill: '#251a3b', harmonics: 10 }));
   appendFourierPath(group, artData.smile, { closed: false, fill: 'none', stroke, width: 2.2 / scale, harmonics: 12 });
   [-12, 12].forEach(offset => appendFourierPath(group.append('g').attr('transform', `translate(${offset} 0)`), artData.leg, { closed: false, fill: 'none', stroke: fill, width: 4 / scale, harmonics: 12 }));
