@@ -3,6 +3,7 @@
   import * as d3 from 'd3';
   import { shiftLevels } from '../config.js';
   import { applyOperations, shiftMatch } from '../rules.js';
+  import { drawBlob } from '../fourier-art.js';
 
   let { feedback, complete } = $props();
   const labels = { rotate: '↻ Rotate', stretch: '↔ Stretch', shear: '⇢ Shear', move: '✦ Move' };
@@ -24,25 +25,23 @@
     const screen = point => [w / 2 + point.x * scale, h / 2 - point.y * scale];
     s.selectAll('*').remove();
     s.attr('viewBox', `0 0 ${w} ${h}`);
-    s.append('rect').attr('width', w).attr('height', h).attr('fill', '#102c3b');
+    s.append('rect').attr('width', w).attr('height', h).attr('fill', '#fff8e9');
 
     const lines = [];
     for (let i = -8; i <= 8; i++) lines.push([{x:i,y:-6},{x:i,y:6}], [{x:-9,y:i},{x:9,y:i}]);
     s.append('g').selectAll('path').data(lines).join('path')
       .attr('d', line => d3.line()(line.map(point => screen(applyOperations(steps, point)))))
-      .attr('fill', 'none').attr('stroke', '#456b79').attr('stroke-width', 1);
+      .attr('fill', 'none').attr('stroke', '#8f80c9').attr('stroke-width', 1.25).attr('opacity', .55);
 
     const polygon = (operations, fill, stroke, dash) => s.append('path')
       .attr('d', d3.line().curve(d3.curveLinearClosed)(terrain.map(point => screen(applyOperations(operations, point)))))
       .attr('fill', fill).attr('stroke', stroke).attr('stroke-width', 3).attr('stroke-dasharray', dash || null);
-    polygon(target.operations, '#ffda9222', '#ffda92', '8 6');
-    polygon(steps, '#659b81', '#b6e8a2');
+    polygon(target.operations, '#ffd84d55', '#f2a900', '8 6');
+    polygon(steps, '#70dfba', '#251a3b');
 
     const [x, y] = screen(applyOperations(steps, {x:-1.2,y:-.55}));
-    const blob = s.append('g').attr('transform', `translate(${x} ${y})`);
-    blob.append('ellipse').attr('rx', 22).attr('ry', 19).attr('fill', '#ffa3c4').attr('stroke', '#fff').attr('stroke-width', 2);
-    blob.selectAll('circle').data([-7, 7]).join('circle').attr('cx', d => d).attr('cy', -4).attr('r', 2.6).attr('fill', '#1b2c38');
-    s.append('text').attr('x', 18).attr('y', 27).attr('fill', '#f6e7bb').attr('font-size', 12).text('GOLD OUTLINE = TARGET');
+    drawBlob(s, { x, y, scale: .55, fill: '#ff637f' });
+    s.append('text').attr('x', 18).attr('y', 27).attr('fill', '#251a3b').attr('font-size', 12).attr('font-weight', 900).text('GOLD OUTLINE = TARGET');
   }
 
   function choose(kind) {

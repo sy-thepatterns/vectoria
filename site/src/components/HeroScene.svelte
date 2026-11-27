@@ -1,4 +1,28 @@
 <script>
-import {onMount} from 'svelte';import * as d3 from 'd3';let svg;
-onMount(()=>{const s=d3.select(svg).attr('viewBox','0 0 650 500'),defs=s.append('defs'),sky=defs.append('linearGradient').attr('id','hero-sky').attr('x2',0).attr('y2',1);sky.append('stop').attr('stop-color','#32768a');sky.append('stop').attr('offset',1).attr('stop-color','#bed6bd');s.append('rect').attr('width',650).attr('height',500).attr('fill','url(#hero-sky)');s.append('circle').attr('cx',535).attr('cy',85).attr('r',52).attr('fill','#ffdfa2');const mountains=[[[0,370],[165,105],[345,370]],[[275,370],[470,165],[650,370]]];s.selectAll('.mountain').data(mountains).join('path').attr('d',d=>d3.line()(d)+'Z').attr('fill',(_,i)=>i?'#477d79':'#5b9185');s.append('path').attr('d',d3.area().x(d=>d[0]).y0(500).y1(d=>d[1])([[0,380],[130,360],[280,385],[470,350],[650,375]])).attr('fill','#6ba382');s.append('ellipse').attr('cx',284).attr('cy',403).attr('rx',76).attr('ry',13).attr('fill','#17383b55');const b=s.append('g').attr('transform','translate(284 348)');b.append('ellipse').attr('rx',48).attr('ry',43).attr('fill','#ffa9ca').attr('stroke','#fff1ea').attr('stroke-width',3);b.selectAll('circle').data([-15,15]).join('circle').attr('cx',d=>d).attr('cy',-4).attr('r',4).attr('fill','#172d39');b.append('path').attr('d','M-13 12 Q0 24 13 12').attr('fill','none').attr('stroke','#713b58').attr('stroke-width',3);function loop(){b.transition().duration(1100).attr('transform','translate(284 341)').transition().duration(1100).attr('transform','translate(284 348)').on('end',loop)}loop();return()=>s.selectAll('*').interrupt()});
-</script><div class="hero-art" aria-label="A low-poly landscape and the Vectoria blob"><svg bind:this={svg} role="img"></svg></div>
+  import { onMount } from 'svelte';
+  import * as d3 from 'd3';
+  import { appendFourierPath, artData, drawBlob } from '../fourier-art.js';
+  let svg;
+  onMount(() => {
+    const s = d3.select(svg).attr('viewBox', '0 0 650 500');
+    s.append('rect').attr('width', 650).attr('height', 500).attr('fill', '#1f6651');
+    const grid = s.append('g').attr('stroke', '#cbe3cc').attr('opacity', .2);
+    d3.range(0, 651, 25).forEach(x => grid.append('line').attr('x1', x).attr('x2', x).attr('y1', 0).attr('y2', 500));
+    d3.range(0, 501, 25).forEach(y => grid.append('line').attr('x1', 0).attr('x2', 650).attr('y1', y).attr('y2', y));
+    s.append('rect').attr('x', 53).attr('y', 62).attr('width', 525).attr('height', 372).attr('rx', 8).attr('fill', '#fff4d8').attr('stroke', '#211a2e').attr('stroke-width', 4).attr('transform', 'rotate(-2 325 250)');
+    appendFourierPath(s.append('g').attr('transform', 'translate(530 125) scale(.9)'), artData.cloud, { fill: '#fffdf5', stroke: '#211a2e', width: 3, harmonics: 14 });
+    [[175, 345, '#6dd6b0', artData.mountainA, 1.55], [455, 350, '#75c9ef', artData.mountainB, 1.8]].forEach(([x, y, fill, data, scale]) =>
+      appendFourierPath(s.append('g').attr('transform', `translate(${x} ${y}) scale(${scale})`), data, { fill, stroke: '#251a3b', width: 2.3 / scale, harmonics: 14 }));
+    s.append('path').attr('d', 'M0 375 Q105 335 210 375 T430 370 T650 360 V500 H0Z').attr('fill', '#f7f0dc').attr('stroke', '#251a3b').attr('stroke-width', 4);
+    s.append('path').attr('d', 'M0 420 Q110 380 215 424 T430 415 T650 405 V500 H0Z').attr('fill', '#70dfba').attr('stroke', '#251a3b').attr('stroke-width', 4);
+    appendFourierPath(s.append('g').attr('transform', 'translate(94 235)'), artData.spark, { fill: '#ffd33d', stroke: '#251a3b', width: 3, harmonics: 12 });
+    const lamp = s.append('g').attr('transform', 'translate(566 80) rotate(-12)');
+    appendFourierPath(lamp, artData.lampArm, { closed: false, fill: 'none', stroke: '#211a2e', width: 13, harmonics: 14 });
+    appendFourierPath(lamp.append('g').attr('transform', 'translate(-2 8)'), artData.lampShade, { fill: '#ff5b1f', stroke: '#211a2e', width: 4, harmonics: 14 });
+    appendFourierPath(s.append('g').attr('transform', 'translate(500 430) rotate(-16)'), artData.pencil, { fill: '#ff5b1f', stroke: '#211a2e', width: 3, harmonics: 12 });
+    const blob = drawBlob(s, { x: 300, y: 387, scale: 1.18, fill: '#ff637f' });
+    const loop = () => blob.transition().duration(950).ease(d3.easeCubicInOut).attr('transform','translate(300 377) scale(1.18,1.08)').transition().duration(950).ease(d3.easeCubicInOut).attr('transform','translate(300 387) scale(1.18)').on('end',loop); loop();
+    return () => s.selectAll('*').interrupt();
+  });
+</script>
+<div class="hero-art" aria-label="A colourful Fourier-drawn landscape and the Vectoria blob"><svg bind:this={svg} role="img"></svg></div>
