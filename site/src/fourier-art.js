@@ -104,18 +104,20 @@ export const iconLayers = {
     { source: [[17,-20],[23,-10],[12,-9]], closed: true, fill: true }
   ],
   stretch: [
-    { source: [[-23,0],[23,0]], closed: false },
-    { source: [[-23,0],[-13,-9],[-13,9]], closed: true, fill: true },
-    { source: [[23,0],[13,-9],[13,9]], closed: true, fill: true }
+    { source: [[-10,-14],[10,-14],[10,14],[-10,14]], closed: true },
+    { source: [[-12,0],[-27,0]], closed: false },
+    { source: [[-27,0],[-18,-8],[-18,8]], closed: true, fill: true },
+    { source: [[12,0],[27,0]], closed: false },
+    { source: [[27,0],[18,-8],[18,8]], closed: true, fill: true }
   ],
   shear: [
     { source: [[-22,18],[-8,-18],[22,-18],[8,18]], closed: true },
     { source: [[-26,25],[18,25]], closed: false }, { source: [[18,25],[10,19],[10,30]], closed: true, fill: true }
   ],
   move: [
-    { source: [[0,-25],[0,25]], closed: false }, { source: [[-25,0],[25,0]], closed: false },
-    { source: [[0,-25],[-7,-16],[7,-16]], closed: true, fill: true }, { source: [[0,25],[-7,16],[7,16]], closed: true, fill: true },
-    { source: [[-25,0],[-16,-7],[-16,7]], closed: true, fill: true }, { source: [[25,0],[16,-7],[16,7]], closed: true, fill: true }
+    { source: [[-25,0],[25,0]], closed: false },
+    { source: [[-25,0],[-16,-8],[-16,8]], closed: true, fill: true },
+    { source: [[25,0],[16,-8],[16,8]], closed: true, fill: true }
   ]
 };
 
