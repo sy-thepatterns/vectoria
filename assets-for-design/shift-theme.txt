@@ -1,0 +1,46 @@
+SHIFT THEME — CHAPTER 1: THE CROOKED MAP
+==========================================
+
+Story role
+----------
+SHIFT is the opening chapter of the blob's little adventure. The blob wakes on
+a handmade paper map, but the first island has slipped, folded, or stretched out
+of alignment. The player repairs the map so the blob can reach its first stop.
+
+How the mathematics fits
+------------------------
+Rotate, Stretch, Shear, and Move are presented as ways to physically rearrange
+the paper world. The transformed grid remains visible so the mathematical effect
+is honest. The gold outline is where the map should go, not a second landscape.
+
+Visual language
+---------------
+- warm paper island with white cut-paper backing
+- aubergine ink outlines
+- low-contrast transformed graph-paper grid
+- gold destination outline
+- coral dotted pencil route
+- small destination flag
+- yellow translucent tape holding down the map
+- violet FIRST STOP stamp
+- subtly uneven, seeded Fourier edges
+
+Narrative progression
+---------------------
+Level 1: Unfold the first island with a guided transformation.
+Level 2: Recognise the repair from the transformed grid.
+Level 3: Combine two repairs to finish the map and reach the first stop.
+
+Writing tone
+------------
+Use physical verbs: unfold, line up, repair, pull, slide, turn.
+Avoid framing the activity as abstract shape matching. The blob is repairing
+its route, and the matrix transformation is the tool that makes it possible.
+
+Guardrails
+----------
+- Do not cover the grid or gold target with decoration.
+- Keep route marks thinner than the mathematical outlines.
+- Decorations do not affect scoring or transformation calculations.
+- Runtime game art remains numeric Fourier source data; SVGs are handoff snapshots.
+

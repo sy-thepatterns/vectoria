@@ -3,7 +3,7 @@
   import * as d3 from 'd3';
   import { shiftLevels } from '../config.js';
   import { applyOperations, shiftMatch } from '../rules.js';
-  import { drawBlob } from '../fourier-art.js';
+  import { appendFourierPath, artData, drawBlob } from '../fourier-art.js';
   import FourierIcon from '../components/FourierIcon.svelte';
 
   let { feedback, complete } = $props();
@@ -28,6 +28,11 @@
     s.attr('viewBox', `0 0 ${w} ${h}`);
     s.append('rect').attr('width', w).attr('height', h).attr('fill', '#fff8e9');
 
+    [[86,62,-8],[676,438,7]].forEach(([x,y,rotation],index) => {
+      const tape=s.append('g').attr('transform',`translate(${x} ${y}) rotate(${rotation})`);
+      appendFourierPath(tape,artData.tape,{fill:'#f4cf5599',stroke:'#251a3b',width:1.5,mutate:.7,seed:70+index});
+    });
+
     const lines = [];
     for (let i = -8; i <= 8; i++) lines.push([{x:i,y:-6},{x:i,y:6}], [{x:-9,y:i},{x:9,y:i}]);
     s.append('g').selectAll('path').data(lines).join('path')
@@ -47,8 +52,18 @@
     polygon(steps, '#70dfba', '#251a3b');
 
     const [x, y] = screen(applyOperations(steps, {x:-1.2,y:-.55}));
+    const [flagX,flagY] = screen(applyOperations(target.operations,terrain[4]));
+    s.append('path').attr('d',`M${x+18},${y-20} Q${(x+flagX)/2},${Math.min(y,flagY)-58} ${flagX-5},${flagY-20}`).attr('fill','none').attr('stroke','#f36b4a').attr('stroke-width',3).attr('stroke-dasharray','3 8').attr('stroke-linecap','round').attr('opacity',.72);
+    const flag=s.append('g').attr('transform',`translate(${flagX} ${flagY-8}) scale(.72)`);
+    appendFourierPath(flag,artData.flagPole,{closed:false,fill:'none',stroke:'#251a3b',width:4,mutate:.5,seed:81});
+    appendFourierPath(flag,artData.flagCloth,{fill:'#f36b4a',stroke:'#251a3b',width:3,mutate:.6,seed:82});
     drawBlob(s, { x, y, scale: .55, fill: '#ff637f' });
-    s.append('text').attr('x', 18).attr('y', 27).attr('fill', '#251a3b').attr('font-size', 12).attr('font-weight', 900).text('GOLD OUTLINE = TARGET');
+    const stamp=s.append('g').attr('transform','translate(664 76) rotate(7) scale(.72)');
+    appendFourierPath(stamp,artData.loop,{fill:'#fffdf5',stroke:'#7660d6',width:3,mutate:.8,seed:91});
+    stamp.append('text').attr('text-anchor','middle').attr('y',-2).attr('fill','#7660d6').attr('font-size',10).attr('font-weight',900).text('FIRST');
+    stamp.append('text').attr('text-anchor','middle').attr('y',10).attr('fill','#7660d6').attr('font-size',10).attr('font-weight',900).text('STOP');
+    s.append('text').attr('x', 18).attr('y', 27).attr('fill', '#251a3b').attr('font-size', 12).attr('font-weight', 900).text('CHAPTER 1 · THE CROOKED MAP');
+    s.append('text').attr('x', 18).attr('y', 45).attr('fill', '#9d2f4b').attr('font-size', 9).attr('font-weight', 900).text('GOLD OUTLINE = WHERE THE MAP SHOULD GO');
   }
 
   function choose(kind) {
@@ -69,9 +84,9 @@
       if (level < shiftLevels.length - 1) {
         level++;
         resetLevel();
-        feedback('Matched! The next target changes how many decisions must work together.', 'success');
+        feedback('The paper path lines up! The next fold needs another kind of repair.', 'success');
       } else {
-        feedback('SHIFT complete! Every attempt remained a safe preview of the original world.', 'success');
+        feedback('The Crooked Map is repaired! The blob has reached its first stop.', 'success');
         complete();
       }
       return;
@@ -93,11 +108,11 @@
 </script>
 
 <div class="game-grid">
-  <div class="viewport"><svg bind:this={svg} role="img" aria-label="Transforming grid, land, blob, and gold target"></svg></div>
+  <div class="viewport"><svg bind:this={svg} role="img" aria-label="The Crooked Map with a transforming paper island, blob, route, and destination flag"></svg></div>
   <div class="control-panel">
     <span class="eyebrow">DIFFICULTY {level + 1} · {target.difficulty} · {level + 1} / {shiftLevels.length}</span>
-    <h3>{target.operations.length > 1 ? 'Combine two changes.' : 'Choose a move.'}</h3>
-    <p>{target.revealKind ? `Try the ${labels[target.operations[0].kind]} card, then tune its amount.` : target.operations.length > 1 ? 'Build the target with two ordered changes. Each slot remains editable.' : 'Which card produces this shape? Compare the entire grid.'}</p>
+    <h3>{target.operations.length > 1 ? 'Repair the map with two changes.' : level === 0 ? 'Unfold the first island.' : 'Repair the crooked map.'}</h3>
+    <p>The blob's paper map has slipped out of shape. {target.revealKind ? `Try the ${labels[target.operations[0].kind]} card, then tune its amount.` : target.operations.length > 1 ? 'Use two ordered changes to line it up with the gold destination.' : 'Which card makes the island agree with the gold destination?'}</p>
 
     {#if target.operations.length > 1}
       <div class="step-tabs" role="tablist" aria-label="Transformation order">

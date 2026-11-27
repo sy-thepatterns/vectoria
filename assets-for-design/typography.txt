@@ -1,0 +1,57 @@
+VECTORIA TYPOGRAPHY
+===================
+
+1. Interface / controls
+-----------------------
+CSS stack:
+"Arial Rounded MT Bold", "Trebuchet MS", ui-sans-serif, system-ui, sans-serif
+
+Used for:
+- buttons and controls
+- navigation
+- stage instructions
+- labels, values, and helper text
+- body copy
+
+Treatment:
+- weights: 650 to 900
+- compact labels use uppercase with 0.07em to 0.14em tracking
+- sentence copy uses normal case and generous line height
+- rounded/system sans typography supports the playful old-school hardware aesthetic
+
+Important:
+Arial Rounded MT Bold is preferred when installed, but it is not bundled.
+Trebuchet MS and the platform UI sans font are intentional fallbacks.
+
+2. Display / editorial headings
+-------------------------------
+CSS stack:
+Georgia, "Times New Roman", serif
+
+Used for:
+- home hero headline
+- stage titles
+- control-panel challenge headings
+
+Treatment:
+- bold serif
+- tight letter spacing, approximately -0.025em to -0.045em
+- large headings use compact line height around 0.99 to 1.05
+- selected italic words may use coral fill, ink outline, and a small ink shadow
+
+3. Hierarchy
+------------
+Display headline: Georgia, 44-76px, bold
+Stage title: Georgia, 40-58px, bold
+Panel heading: Georgia, around 31px, bold
+Body copy: rounded/system sans, 18px on the home page
+Controls: rounded/system sans, 12-16px, 800-900 weight
+Eyebrows: rounded/system sans, 11px, 900 weight, uppercase, wide tracking
+
+4. Reproduction guidance
+------------------------
+Do not substitute a geometric sci-fi font. The contrast between editorial serif
+headings and friendly rounded controls is part of the design. If a packaged font
+is later required, choose an open rounded sans with broad counters and a sturdy
+serif with a warm print/editorial character.
+

@@ -1,0 +1,67 @@
+VECTORIA DESIGN PALETTE
+=======================
+
+Core surfaces
+-------------
+#1F6651  Cutting Mat Green
+          Main page background and creator-desk cutting mat.
+
+#F6ECD8  Warm Paper
+          Primary paper colour for cards, headers, and large surfaces.
+
+#FFFDF5  Cut-Paper White
+          White backing outline around blobs, icons, and SHIFT shapes.
+
+#251A3B  Aubergine Ink
+          Main outlines, display text, borders, and hard shadows.
+
+Candy accents
+-------------
+#F36B4A  Soft Coral
+          Primary warm accent and orange-red emphasis.
+
+#F4CF55  Butter Yellow
+          Selected controls, sparks, targets, and upbeat emphasis.
+
+#76D4B0  Mint
+          Positive actions, land, and friendly mathematical shapes.
+
+#82C7E5  Powder Blue
+          Secondary landscape and cool informational accent.
+
+#7660D6  Muted Violet
+          Enemy blob, depth accent, and secondary emphasis.
+
+Supporting interface colours
+----------------------------
+#F28B55  Tangerine
+          Eyebrow labels and small highlighted tags.
+
+#FFB08C  Peach
+          Feedback/status panel background.
+
+#F2B6C3  Dusty Pink
+          SHIFT navigation and warm card variation.
+
+#A9DFCA  Pale Mint
+          TRACE navigation and gentle success variation.
+
+#BDB1EA  Pale Violet
+          BATTLE navigation and purple card variation.
+
+Vector gameplay colours
+-----------------------
+#16A6B6  Player Vector
+#FF4770  Enemy Vector
+#7957E8  Drift Vector
+#E9A900  Result Vector
+
+Usage notes
+-----------
+- Use Aubergine Ink instead of pure black.
+- Keep Warm Paper as the dominant foreground neutral.
+- Candy colours should identify actions or concepts, not fill every surface.
+- Use Cut-Paper White as a backing stroke outside the ink outline.
+- The cutting-mat grid should remain low contrast so paper panels lead.
+- SVG exports are reference snapshots. The game renders the source point data at runtime.
+

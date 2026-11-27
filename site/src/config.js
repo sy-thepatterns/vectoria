@@ -1,7 +1,7 @@
 // Schools can edit challenge content here without changing rendering or scoring code.
 // All targets are generated from reachable settings. Keep a new id/version for rule changes.
 export const stages = [
-  { id: 'shift', title: 'SHIFT', subtitle: 'Change the whole world until the gold outline and the land agree.' },
+  { id: 'shift', title: 'SHIFT', subtitle: 'Repair the Crooked Map so the blob can reach its first stop.' },
   { id: 'trace', title: 'TRACE', subtitle: 'Equip the blob for each part of the terrain, then time the movement.' },
   { id: 'battle', title: 'BATTLE', subtitle: 'Counter an incoming push and land in the safe zone.' },
 ];
