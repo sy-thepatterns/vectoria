@@ -2,58 +2,38 @@
 // All targets are generated from reachable settings. Keep a new id/version for rule changes.
 export const stages = [
   { id: 'shift', title: 'SHIFT', subtitle: 'Repair the Crooked Map so the blob can reach its first stop.' },
-  { id: 'trace', title: 'TRACE', subtitle: 'Equip the blob for each part of the terrain, then time the movement.' },
-  { id: 'battle', title: 'BATTLE', subtitle: 'Counter an incoming push and land in the safe zone.' },
+  { id: 'battle', title: 'BATTLE', subtitle: 'Oh no! Our blob is in trouble!' },
 ];
 
 export const shiftLevels = [
   {
-    id: 'shift-1', version: 2, difficulty: 'Guided', revealKind: true, tolerance: 12,
+    id: 'shift-1', version: 3, difficulty: 'Guided', revealKind: true, tolerance: 20,
     operations: [{ kind: 'rotate', amount: 55 }],
   },
   {
-    id: 'shift-2', version: 2, difficulty: 'Recognition', revealKind: false, tolerance: 9,
+    id: 'shift-2', version: 3, difficulty: 'Recognition', revealKind: false, tolerance: 20,
     operations: [{ kind: 'shear', amount: -60 }],
   },
   {
-    id: 'shift-3', version: 2, difficulty: 'Composition', revealKind: false, tolerance: 10,
-    operations: [{ kind: 'stretch', amount: 62 }, { kind: 'move', amount: -45 }],
-  },
-];
-
-export const traceTools = {
-  rope: { label: 'Rope', icon: '∿', profile: 'sine', colour: '#8ce8eb' },
-  ladder: { label: 'Ladder', icon: '△', profile: 'triangle', colour: '#ffda92' },
-  jetpack: { label: 'Jetpack', icon: '▔', profile: 'smooth-square', colour: '#b8a0f5' },
-};
-
-const guidedWave = { id: 'guided-wave', tool: 'any' };
-const mixA = { id: 'mix-a', tool: 'any' };
-const mixB = { id: 'mix-b', tool: 'any' };
-const mixC = { id: 'mix-c', tool: 'any' };
-
-// Every component is periodic across the complete terrain. Later levels add
-// more full-width components; they never assign one pulse to one hill.
-export const traceLevels = [
-  {
-    id: 'trace-1', version: 10, difficulty: 'Tune one wave', showToolHint: false,
-    instruction: 'Match three repeating hills.', startX: 35, finishX: 685, baseline: 225,
-    obstacles: [guidedWave],
-  },
-  {
-    id: 'trace-2', version: 11, difficulty: 'Combine two waves', showToolHint: false, uniqueTools: true,
-    instruction: 'Superpose two full-width waves.', startX: 35, finishX: 685, baseline: 210,
-    obstacles: [mixA, mixB],
-  },
-  {
-    id: 'trace-3', version: 11, difficulty: 'Combine three waves', showToolHint: false, uniqueTools: true,
-    instruction: 'Build a three-wave superposition.', startX: 35, finishX: 685, baseline: 210,
-    obstacles: [mixA, mixB, mixC],
+    id: 'shift-3', version: 4, difficulty: 'Two-step build', revealKind: true, tolerance: 22,
+    operations: [{ kind: 'rotate', amount: 40 }, { kind: 'move', amount: 50 }],
   },
 ];
 
 export const battleLevels = [
-  { id: 'battle-1', version: 2, difficulty: 'Result shown', enemy: { x: -1.5, y: .6 }, drift: { x: 0, y: 0 }, safe: { x: .5, y: 1.3 }, radius: .9, support: 'result' },
-  { id: 'battle-2', version: 2, difficulty: 'Components only', enemy: { x: 1.3, y: -.8 }, drift: { x: -.5, y: .4 }, safe: { x: -.2, y: 1.1 }, radius: .8, support: 'components' },
-  { id: 'battle-3', version: 2, difficulty: 'Memory and addition', enemy: { x: -1.2, y: -.5 }, drift: { x: .6, y: -.6 }, safe: { x: .8, y: .9 }, radius: .75, support: 'cues' },
+  {
+    id: 'battle-tutorial', version: 6, name: 'BLOB', difficulty: 'Guided vector duel', hp: 60,
+    colour: '#ff9585', damage: 14, tutorial: true,
+    moves: [{ x: 0, y: 1 }, { x: -.5, y: -.6 }],
+  },
+  {
+    id: 'battle-scout', version: 5, name: 'SCOUT BLOB', difficulty: 'Open sandbox', hp: 58,
+    colour: '#ffb36b', damage: 18,
+    moves: [{ x: -.8, y: .8 }, { x: .7, y: 1 }, { x: .9, y: -.75 }, { x: -.65, y: -1 }],
+  },
+  {
+    id: 'battle-weaver', version: 5, name: 'WEAVER BLOB', difficulty: 'Open sandbox', hp: 72,
+    colour: '#c7a2ff', damage: 21,
+    moves: [{ x: -1, y: -.85 }, { x: .75, y: -1.1 }, { x: .9, y: .9 }, { x: -.8, y: 1.05 }],
+  },
 ];

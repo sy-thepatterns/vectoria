@@ -1,10 +1,8 @@
 <script>
   import { onMount } from 'svelte';
   import * as d3 from 'd3';
-  import { traceLevels, traceTools } from '../config.js';
-  import { clamp, periodicWaveValue, pulseTraceCheck } from '../rules.js';
-  import { drawBlob as drawFourierBlob } from '../fourier-art.js';
-  import FourierIcon from '../components/FourierIcon.svelte';
+  import { traceLevels, traceTools } from './config.js';
+  import { clamp, periodicWaveValue, pulseTraceCheck } from './rules.js';
 
   let { feedback, complete } = $props();
   const presets=[
@@ -110,9 +108,11 @@
     let u=(.25-phase)/frequency;while(u<.08)u+=1/frequency;while(u>.92)u-=1/frequency;
     return challenge.startX+clamp(u,.08,.92)*(challenge.finishX-challenge.startX);
   }
-  function drawWalker(s){
+  function drawBlob(s){
     const p=walker||{x:challenge.startX,y:allWavesPlaced()?combinedY(challenge.startX):terrainY(challenge.startX)},g=s.append('g').attr('id','walker').attr('transform',`translate(${p.x} ${p.y-19})`);
-    drawFourierBlob(g,{x:0,y:0,scale:.55,fill:'#ff637f'});
+    g.append('ellipse').attr('rx',21).attr('ry',19).attr('fill','#ffa3c4').attr('stroke','white').attr('stroke-width',2);
+    g.selectAll('circle').data([-7,7]).join('circle').attr('cx',d=>d).attr('cy',-3).attr('r',3).attr('fill','#1c2c37');
+    g.append('path').attr('d','M-9 16 L-12 27 M9 16 L12 27').attr('stroke','#ffa3c4').attr('stroke-width',4);
   }
   function drawHandle(s,index,item){
     const x=handleX(item),y=componentY(item,x),colour=traceTools[item.tool].colour;
@@ -126,23 +126,23 @@
   function draw(){
     if(!world)return;const s=d3.select(world).attr('viewBox','0 0 720 400');s.selectAll('*').remove();
     const gradient=s.append('defs').append('linearGradient').attr('id','trace-sky').attr('x2',0).attr('y2',1);
-    gradient.append('stop').attr('stop-color','#7bcdf1');gradient.append('stop').attr('offset',1).attr('stop-color','#fff8e9');
+    gradient.append('stop').attr('stop-color','#396f83');gradient.append('stop').attr('offset',1).attr('stop-color','#c8dbc3');
     s.append('rect').attr('width',720).attr('height',400).attr('fill','url(#trace-sky)');
-    for(const y of [90,150,210,270])s.append('line').attr('x1',35).attr('x2',685).attr('y1',y).attr('y2',y).attr('stroke','#251a3b').attr('opacity',.12);
+    for(const y of [90,150,210,270])s.append('line').attr('x1',35).attr('x2',685).attr('y1',y).attr('y2',y).attr('stroke','#dff8f2').attr('opacity',.14);
     const line=d3.line().curve(d3.curveLinear);
     const ground=line(d3.range(0,722,2).map(x=>[x,terrainY(x)]));
-    s.append('path').attr('d',`${ground} L720 400 L0 400Z`).attr('fill','#70dfba').attr('stroke','#251a3b').attr('stroke-width',4);
+    s.append('path').attr('d',`${ground} L720 400 L0 400Z`).attr('fill','#6fa67d').attr('stroke','#c3e2a6').attr('stroke-width',4);
     if(level===0)[89,306,522].forEach((x,index)=>s.append('text').attr('x',x).attr('y',terrainY(x)-12).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',9).attr('font-weight',900).text(`REPEAT ${index+1}`));
     if(level===1)s.append('text').attr('x',360).attr('y',48).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',10).attr('font-weight',900).text('BROAD SHAPE + SMALL RIPPLE');
     if(level===2)s.append('text').attr('x',360).attr('y',48).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',10).attr('font-weight',900).text('MAKE THE WHITE SUM ECHO THIS CONTOUR');
     challenge.obstacles.forEach((slot,index)=>{const item=assignments[slot.id];if(!item)return;
       s.append('path').attr('d',line(points(x=>componentY(item,x)))).attr('fill','none').attr('stroke',traceTools[item.tool].colour).attr('stroke-width',5).attr('opacity',.55).attr('pointer-events','none');drawHandle(s,index,item);
     });
-    if(Object.keys(assignments).length)s.append('path').attr('d',line(points(combinedY))).attr('fill','none').attr('stroke','#251a3b').attr('stroke-width',9).attr('stroke-linecap','round').attr('pointer-events','none');
+    if(Object.keys(assignments).length)s.append('path').attr('d',line(points(combinedY))).attr('fill','none').attr('stroke','#f3fff8').attr('stroke-width',8).attr('stroke-linecap','round').attr('pointer-events','none');
     s.append('text').attr('x',35).attr('y',terrainY(35)+31).attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('START');
     s.append('text').attr('x',685).attr('y',terrainY(685)-12).attr('text-anchor','middle').attr('fill','#8ce8eb').attr('font-size',9).attr('font-weight',900).text('FINISH');
     if(collision){const g=s.append('g').attr('transform',`translate(${collision.x} ${collision.y})`);g.append('circle').attr('r',24).attr('fill','none').attr('stroke','#ff748c').attr('stroke-width',4).attr('stroke-dasharray','5 4');g.append('path').attr('d','M-9 -9 L9 9 M9 -9 L-9 9').attr('stroke','#ff748c').attr('stroke-width',5)}
-    const badge=s.append('g').attr('transform','translate(18 18)');badge.append('rect').attr('width',170).attr('height',28).attr('rx',14).attr('fill','#fff8e9').attr('stroke','#251a3b').attr('stroke-width',2);badge.append('text').attr('x',85).attr('y',18).attr('text-anchor','middle').attr('fill','#251a3b').attr('font-size',11).attr('font-weight',900).text(`WAVES ${Object.keys(assignments).length} / ${challenge.obstacles.length}`);drawWalker(s);
+    const badge=s.append('g').attr('transform','translate(18 18)');badge.append('rect').attr('width',170).attr('height',28).attr('rx',14).attr('fill','#102a38dd').attr('stroke','#8ce8eb');badge.append('text').attr('x',85).attr('y',18).attr('text-anchor','middle').attr('fill','#dff8f2').attr('font-size',11).attr('font-weight',900).text(`WAVES ${Object.keys(assignments).length} / ${challenge.obstacles.length}`);drawBlob(s);
   }
   function play(){
     if(running)return;collision=null;walker=null;draw();let outcome=pulseTraceCheck(challenge,assignments);if(outcome.ok)outcome=firstBlobTerrainCollision()||outcome;
@@ -171,7 +171,7 @@
     <h3>{challenge.instruction}</h3>
     <p>{level===0?'Choose any wave shape. It begins safely fitted to the three repeating hills.':'Every coloured wave begins close to a safe fit; the thick white curve is their sum.'} Sliders are optional exploration.</p>
     <div class="tool-list" role="group" aria-label="Draggable wave shapes">
-      {#each Object.entries(traceTools) as [id,tool]}<button class="choice-card trace-tool" class:active={selectedTool===id} style={`--tool-colour:${tool.colour}`} draggable="true" ondragstart={event=>dragTool(event,id)} onclick={()=>selectTool(id)} aria-pressed={selectedTool===id}><span class="tool-icon"><FourierIcon name={id} colour={tool.colour} size={31} /></span><span><b>{tool.label}</b><small>{waveName(tool.profile)}</small></span></button>{/each}
+      {#each Object.entries(traceTools) as [id,tool]}<button class="choice-card trace-tool" class:active={selectedTool===id} style={`--tool-colour:${tool.colour}`} draggable="true" ondragstart={event=>dragTool(event,id)} onclick={()=>selectTool(id)} aria-pressed={selectedTool===id}><span class="tool-icon">{tool.icon}</span><span><b>{tool.label}</b><small>{waveName(tool.profile)}</small></span></button>{/each}
     </div>
     <div class="interval-help"><b>Superposition</b><span>Wᵢ(x) = Aᵢ φᵢ(fᵢx + θᵢ)</span><span><b>L(x) = Σ Wᵢ(x)</b> · the white route</span></div>
     <div class="placements">{#each challenge.obstacles as slot,index}{@const item=assignments[slot.id]}<button class:active={selectedWave===index} onclick={()=>{selectedWave=index;if(!item)place(index,selectedTool)}}>Wave {index+1}: <b>{item?waveName(traceTools[item.tool].profile):'empty'}</b></button>{/each}</div>

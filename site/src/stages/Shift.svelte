@@ -6,15 +6,27 @@
   import { appendFourierPath, artData, drawBlob } from '../fourier-art.js';
   import FourierIcon from '../components/FourierIcon.svelte';
 
-  let { feedback, complete } = $props();
+  let { feedback, complete, reward = () => {}, track = () => {}, onReadyForBattle = () => {} } = $props();
   const labels = { rotate: 'Rotate', stretch: 'Stretch', shear: 'Shear', move: 'Move' };
   const terrain = [{x:-3.2,y:-1.6},{x:-2.6,y:.2},{x:-1.1,y:.6},{x:.4,y:-.5},{x:2.5,y:-1.5}];
   let svg;
   let level = $state(0);
   let activeStep = $state(0);
   let steps = $state([{ kind: 'rotate', amount: 0 }]);
+  let attempts = $state(0);
+  let battleReady = $state(false), transitionTimer;
   const target = $derived(shiftLevels[level]);
   const step = $derived(steps[activeStep]);
+  const aligned = $derived(shiftMatch(target, steps));
+  const alignment = $derived.by(() => {
+    const scores = steps.map((item, index) => item.kind === target.operations[index].kind
+      ? Math.max(0, 1 - Math.abs(Number(item.amount) - target.operations[index].amount) / 80)
+      : 0);
+    return scores.reduce((sum, value) => sum + value, 0) / scores.length;
+  });
+  const alignmentLabel = $derived(aligned ? 'Locked in!' : alignment > .72 ? 'Almost there' : alignment > .42 ? 'Getting closer' : 'Keep shaping');
+
+  function buzz(pattern = 6) { if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pattern); }
 
   function freshSteps() {
     return target.operations.map((_, index) => ({ kind: index ? 'move' : 'rotate', amount: 0 }));
@@ -27,11 +39,6 @@
     s.selectAll('*').remove();
     s.attr('viewBox', `0 0 ${w} ${h}`);
     s.append('rect').attr('width', w).attr('height', h).attr('fill', '#fff8e9');
-
-    [[86,62,-8],[676,438,7]].forEach(([x,y,rotation],index) => {
-      const tape=s.append('g').attr('transform',`translate(${x} ${y}) rotate(${rotation})`);
-      appendFourierPath(tape,artData.tape,{fill:'#f4cf5599',stroke:'#251a3b',width:1.5,mutate:.7,seed:70+index});
-    });
 
     const lines = [];
     for (let i = -8; i <= 8; i++) lines.push([{x:i,y:-6},{x:i,y:6}], [{x:-9,y:i},{x:9,y:i}]);
@@ -58,36 +65,43 @@
     appendFourierPath(flag,artData.flagPole,{closed:false,fill:'none',stroke:'#251a3b',width:4,mutate:.5,seed:81});
     appendFourierPath(flag,artData.flagCloth,{fill:'#f36b4a',stroke:'#251a3b',width:3,mutate:.6,seed:82});
     drawBlob(s, { x, y, scale: .55, fill: '#ff637f' });
-    const stamp=s.append('g').attr('transform','translate(664 76) rotate(7) scale(.72)');
-    appendFourierPath(stamp,artData.loop,{fill:'#fffdf5',stroke:'#7660d6',width:3,mutate:.8,seed:91});
-    stamp.append('text').attr('text-anchor','middle').attr('y',-2).attr('fill','#7660d6').attr('font-size',10).attr('font-weight',900).text('FIRST');
-    stamp.append('text').attr('text-anchor','middle').attr('y',10).attr('fill','#7660d6').attr('font-size',10).attr('font-weight',900).text('STOP');
-    s.append('text').attr('x', 18).attr('y', 27).attr('fill', '#251a3b').attr('font-size', 12).attr('font-weight', 900).text('CHAPTER 1 · THE CROOKED MAP');
-    s.append('text').attr('x', 18).attr('y', 45).attr('fill', '#9d2f4b').attr('font-size', 9).attr('font-weight', 900).text('GOLD OUTLINE = WHERE THE MAP SHOULD GO');
   }
 
   function choose(kind) {
     steps = steps.map((item, index) => index === activeStep ? { kind, amount: 0 } : item);
+    buzz(8);
   }
 
   function setAmount(amount) {
+    const wasAligned = shiftMatch(target, steps);
     steps = steps.map((item, index) => index === activeStep ? { ...item, amount } : item);
+    if (!wasAligned && shiftMatch(target, steps)) buzz([10, 25, 14]);
   }
 
   function resetLevel() {
+    track('shift_reset', { level: target.id, levelIndex: level + 1, attempt: attempts });
     activeStep = 0;
     steps = freshSteps();
   }
 
   function check() {
-    if (shiftMatch(target, steps)) {
+    if (battleReady) return;
+    attempts++;
+    const success = shiftMatch(target, steps);
+    const errors = steps.map((item, index) => ({ step: index + 1, kindCorrect: item.kind === target.operations[index]?.kind, amountDelta: target.operations[index] ? Number(item.amount) - Number(target.operations[index].amount) : null, absoluteAmountError: target.operations[index] ? Math.abs(Number(item.amount) - Number(target.operations[index].amount)) : null }));
+    track('shift_check', { level: target.id, levelIndex: level + 1, attempt: attempts, success, meanAbsoluteError: errors.filter(item => item.absoluteAmountError !== null).reduce((sum, item) => sum + item.absoluteAmountError, 0) / Math.max(1, errors.length), errors, operations: steps.map(item => ({ kind: item.kind, amount: Number(item.amount) })) });
+    if (success) {
+      track('shift_level_completed', { level: target.id, levelIndex: level + 1, attempts });
       if (level < shiftLevels.length - 1) {
+        reward({ points: 55, label: 'Map repaired' });
         level++;
         resetLevel();
         feedback('The paper path lines up! The next fold needs another kind of repair.', 'success');
       } else {
-        feedback('The Crooked Map is repaired! The blob has reached its first stop.', 'success');
-        complete();
+        complete({ score: Math.max(450, 1800 - attempts * 70) });
+        battleReady = true;
+        clearTimeout(transitionTimer);
+        transitionTimer = setTimeout(onReadyForBattle, 1600);
       }
       return;
     }
@@ -97,21 +111,24 @@
   }
 
   function hint() {
-    const operation = target.operations[activeStep];
-    if (target.revealKind) feedback(`Keep ${labels[operation.kind]} selected and slowly adjust the slider.`);
-    else if (target.operations.length > 1) feedback(`The target needs ${target.operations.length} changes in order. Work on one numbered slot at a time.`);
-    else feedback(`Watch the grid: ${operation.kind === 'shear' ? 'rows slide sideways' : operation.kind === 'stretch' ? 'one direction grows while another shrinks' : 'the whole space changes together'}.`);
+    const unresolved = steps.findIndex((item, index) => item.kind !== target.operations[index].kind || Math.abs(Number(item.amount) - target.operations[index].amount) > target.tolerance);
+    if (unresolved >= 0) activeStep = unresolved;
+    const operation = target.operations[Math.max(0, unresolved)];
+    const current = steps[Math.max(0, unresolved)];
+    track('shift_hint_used', { level: target.id, levelIndex: level + 1, activeStep: Math.max(0, unresolved) + 1, attempt: attempts });
+    if (current.kind !== operation.kind) feedback(`Step ${Math.max(0, unresolved) + 1}: choose ${labels[operation.kind]}.`);
+    else if (Math.abs(Number(current.amount) - operation.amount) <= target.tolerance) feedback('That step is lined up. Submit the map.');
+    else feedback(`Step ${Math.max(0, unresolved) + 1}: move the strength ${Number(current.amount) < operation.amount ? 'right' : 'left'} toward ${operation.amount}.`);
   }
 
   $effect(() => { steps; level; draw(); });
-  onMount(draw);
+  onMount(() => { draw(); return () => clearTimeout(transitionTimer); });
 </script>
 
 <div class="game-grid">
-  <div class="viewport"><svg bind:this={svg} role="img" aria-label="The Crooked Map with a transforming paper island, blob, route, and destination flag"></svg></div>
+  <div class="viewport shift-viewport" class:map-aligned={aligned} class:map-close={!aligned && alignment > .72}><svg bind:this={svg} role="img" aria-label="The Crooked Map with a transforming paper island, blob, route, and destination flag"></svg><div class="alignment-chip" class:ready={aligned} aria-live="polite"><i style={`--alignment:${Math.round(alignment * 100)}%`}></i><b>{alignmentLabel}</b></div><button class="quiet map-reset" onclick={resetLevel}>Reset preview</button></div>
   <div class="control-panel">
-    <span class="eyebrow">DIFFICULTY {level + 1} · {target.difficulty} · {level + 1} / {shiftLevels.length}</span>
-    <h3>{target.operations.length > 1 ? 'Repair the map with two changes.' : level === 0 ? 'Unfold the first island.' : 'Repair the crooked map.'}</h3>
+    <div class="shift-stage-head"><span>STAGE {level + 1}/{shiftLevels.length}</span><h3>{target.operations.length > 1 ? 'Repair the map with two changes.' : level === 0 ? 'Unfold the first island.' : 'Repair the crooked map.'}</h3></div>
     <p>The blob's paper map has slipped out of shape. {target.revealKind ? `Try the ${labels[target.operations[0].kind]} card, then tune its amount.` : target.operations.length > 1 ? 'Use two ordered changes to line it up with the gold destination.' : 'Which card makes the island agree with the gold destination?'}</p>
 
     {#if target.operations.length > 1}
@@ -130,8 +147,8 @@
       {/each}
     </div>
     <label class="slider-head" for="warp"><span>{target.operations.length > 1 ? `Step ${activeStep + 1} strength` : 'Warp strength'}</span><output>{step.amount}</output></label>
-    <input id="warp" type="range" min="-100" max="100" value={step.amount} oninput={event => setAmount(Number(event.currentTarget.value))}>
-    <p class="small">Every choice recomputes a safe preview from the original world. Nothing accumulates or leaves the play area.</p>
-    <div class="actions"><button class="primary" onclick={check}>Check the match</button><button class="quiet" onclick={resetLevel}>Reset preview</button><button class="quiet" onclick={hint}>A little hint</button></div>
+    <input id="warp" aria-label={target.operations.length > 1 ? `Step ${activeStep + 1} strength` : 'Warp strength'} type="range" min="-100" max="100" value={step.amount} oninput={event => setAmount(Number(event.currentTarget.value))}>
+    <div class="actions stage-actions"><button class="quiet hint-icon" onclick={hint} disabled={battleReady} aria-label="Hint" title="Hint">💡</button><button class="primary" onclick={check} disabled={battleReady}>Submit</button></div>
   </div>
 </div>
+{#if battleReady}<div class="shift-ready-overlay" role="status" aria-live="assertive"><span>✦</span><b>It’s time for battle!</b><small>Opening the next chapter…</small></div>{/if}

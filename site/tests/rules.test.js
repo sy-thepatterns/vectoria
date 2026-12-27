@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { add, applyOperations, battleResult, localizedPulseValue, periodicWaveValue, pulseTraceCheck, shiftMatch, transform, waveValue } from '../src/rules.js';
-import { shiftLevels, traceLevels, battleLevels } from '../src/config.js';
+import { add, applyOperations, bearingBetween, resolveBattleTurn, resolveVectorCommand, shiftMatch, transform } from '../src/rules.js';
+import { battleLevels, shiftLevels } from '../src/config.js';
+import { localizedPulseValue, periodicWaveValue, pulseTraceCheck, waveValue } from '../archive/trace/rules.js';
+import { traceLevels } from '../archive/trace/config.js';
 
 test('all shift goals are reachable and a wrong card never passes', () => {
   for (const challenge of shiftLevels) {
@@ -22,6 +24,20 @@ test('SHIFT composition applies operations in order', () => {
   const point = { x: 2, y: 3 };
   const operations = [{ kind: 'stretch', amount: 50 }, { kind: 'move', amount: -20 }];
   assert.deepEqual(applyOperations(operations, point), transform('move', -20, transform('stretch', 50, point)));
+});
+test('SHIFT final build uses the obvious rotate-then-move sequence', () => {
+  assert.deepEqual(shiftLevels[2].operations.map(operation => operation.kind), ['rotate', 'move']);
+  assert.equal(shiftLevels[2].revealKind, true);
+  assert.ok(shiftLevels[2].tolerance >= 12);
+});
+test('SHIFT accepts a forgiving near-match without accepting the wrong transformation', () => {
+  for (const challenge of shiftLevels) {
+    const near = challenge.operations.map(operation => ({ ...operation, amount: operation.amount + challenge.tolerance - 1 }));
+    const far = challenge.operations.map(operation => ({ ...operation, amount: operation.amount + challenge.tolerance + 2 }));
+    assert.equal(shiftMatch(challenge, near), true);
+    assert.equal(shiftMatch(challenge, far), false);
+    assert.ok(challenge.tolerance >= 20);
+  }
 });
 test('TRACE accepts complete pulse parameters and diagnoses invalid waves', () => {
   for (const c of traceLevels) {
@@ -136,11 +152,32 @@ test('TRACE profiles have fixed endpoints and a normalized peak', () => {
   assert.equal(waveValue('square', .5), 1);
   assert.equal(waveValue('square', 1), 0);
 });
-test('BATTLE vector addition is exact and each safe zone can be reached', () => {
+test('BATTLE continuous command fires from the planned end position', () => {
   assert.deepEqual(add({ x: 1, y: 2 }, { x: -3, y: 4 }), { x: -2, y: 6 });
-  for (const c of battleLevels) {
-    const needed = { x: c.safe.x - c.enemy.x - c.drift.x, y: c.safe.y - c.enemy.y - c.drift.y };
-    const angle = Math.atan2(needed.y, needed.x) * 180 / Math.PI;
-    assert.equal(battleResult(c, angle, Math.hypot(needed.x, needed.y)).hit, true);
-  }
+  const player = { x: 2, y: 3.5 }, enemy = { x: 6.5, y: 3.5 }, enemyMove = { x: 0, y: 1 };
+  const playerMove = { x: 1.4, y: .9 };
+  const playerNext = add(player, playerMove), enemyNext = add(enemy, enemyMove);
+  const bearing = bearingBetween(playerNext, enemyNext);
+  const result = resolveVectorCommand({ player, enemy, enemyMove, playerMove, bearing });
+  assert.equal(result.playerHit, true);
+  assert.deepEqual(result.playerNext, playerNext);
+  assert.deepEqual(result.enemyNext, enemyNext);
+});
+test('BATTLE tutorial fires from the chosen movement destination', () => {
+  assert.equal(battleLevels.filter(level => level.tutorial).length, 1);
+  const player = { x: 2, y: 4 }, enemy = { x: 8, y: 4 }, enemyMove = { x: 0, y: 1 };
+  const result = resolveBattleTurn({
+    player, enemy, enemyMove,
+    playerMove: { x: 0, y: 1.2 },
+    playerShot: { x: 6, y: -.2 },
+  });
+  assert.equal(result.playerHit, true);
+  assert.equal(result.enemyHit, false);
+});
+test('BATTLE misses when firing at the enemy origin instead of leading it', () => {
+  const result = resolveVectorCommand({
+    player: { x: 2, y: 3.5 }, enemy: { x: 6.5, y: 3.5 }, enemyMove: { x: 0, y: 1.2 },
+    playerMove: { x: 0, y: 0 }, bearing: 0,
+  });
+  assert.equal(result.playerHit, false);
 });
