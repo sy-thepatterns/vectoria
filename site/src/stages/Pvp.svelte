@@ -5,7 +5,7 @@
   let { tag = 'ANON', browserId, initialCode = '', track = () => {}, onComplete = () => {}, onExit = () => {} } = $props();
   let phase = $state('lobby'), joinCode = $state(''), credentials = $state(null), match = $state(null);
   let steer = $state(0), thrust = $state(1.5), bearing = $state(0), busy = $state(false), error = $state(''), copied = $state(false), resultRecorded = $state(false), online = $state(true);
-  let pollTimer, matchCreatedAt = 0, turnLockedAt = 0, offlineAt = 0;
+  let pollTimer, pollDelay = 1400, pollInFlight = false, matchCreatedAt = 0, turnLockedAt = 0, offlineAt = 0;
 
   const wrap = value => ((Number(value) % 360) + 360) % 360;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value)));
@@ -33,7 +33,7 @@
     busy = true; error = '';
     try {
       matchCreatedAt = Date.now();
-      const result = await request('/api/matches', { method: 'POST', body: JSON.stringify({ browserId, tag }) });
+      const result = await request('/matches', { method: 'POST', body: JSON.stringify({ browserId, tag }) });
       remember(result); phase = 'room'; track('pvp_match_created', { code: result.code }); await loadMatch();
     } catch (problem) { error = problem.message; } finally { busy = false; }
   }
@@ -44,7 +44,7 @@
     busy = true; error = '';
     try {
       const saved = JSON.parse(localStorage.getItem(`vectoria-pvp-room-${code}`) || 'null');
-      const result = saved || await request('/api/matches/join', { method: 'POST', body: JSON.stringify({ code, browserId, tag }) });
+      const result = saved || await request('/matches/join', { method: 'POST', body: JSON.stringify({ code, browserId, tag }) });
       remember(result); phase = 'room'; track('pvp_match_joined', { code }); await loadMatch();
     } catch (problem) { error = problem.message; } finally { busy = false; }
   }
@@ -53,7 +53,7 @@
     if (!credentials) return;
     try {
       const previous = match;
-      const next = await request(`/api/matches/${credentials.matchId}?participantId=${encodeURIComponent(credentials.participantId)}&reconnectToken=${encodeURIComponent(credentials.reconnectToken)}`);
+      const next = await request(`/matches/${credentials.matchId}`, { headers: { 'x-vectoria-participant': credentials.participantId, 'x-vectoria-reconnect-token': credentials.reconnectToken } });
       if (previous?.status === 'lobby' && next.status === 'active') track('pvp_match_started', { matchId: next.id, waitMs: matchCreatedAt ? Date.now() - matchCreatedAt : null });
       if (previous?.turn && next.turn > previous.turn && turnLockedAt) { track('pvp_turn_resolved', { matchId: next.id, turn: previous.turn, latencyMs: Date.now() - turnLockedAt }); turnLockedAt = 0; }
       match = next; phase = match.status === 'lobby' ? 'room' : 'battle'; error = '';
@@ -66,13 +66,25 @@
     } catch (problem) { error = !navigator.onLine ? 'You are offline. Reconnect to continue the duel.' : problem.message; track('pvp_api_error', { reason: problem.message?.slice(0, 100) }); }
   }
 
+  function schedulePoll(delay = pollDelay) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(async () => {
+      if (document.visibilityState === 'hidden' || pollInFlight) return schedulePoll(delay);
+      pollInFlight = true;
+      await loadMatch();
+      pollInFlight = false;
+      pollDelay = match?.status === 'active' ? 1200 : 2600;
+      schedulePoll(pollDelay);
+    }, delay);
+  }
+
   async function lockTurn() {
     if (!match || match.youLocked || match.status !== 'active') return;
     busy = true; error = '';
     try {
       turnLockedAt = Date.now();
-      match = await request(`/api/matches/${match.id}/commands`, { method: 'POST', body: JSON.stringify({
-        participantId: credentials.participantId, reconnectToken: credentials.reconnectToken, turn: match.turn,
+      match = await request(`/matches/${match.id}/commands`, { method: 'POST', headers: { 'x-vectoria-participant': credentials.participantId, 'x-vectoria-reconnect-token': credentials.reconnectToken }, body: JSON.stringify({
+        turn: match.turn,
         command: { steer: Number(steer), thrust: Number(thrust), bearing: Number(bearing) },
       }) });
       track('pvp_turn_locked', { matchId: match.id, turn: match.turn, steer: Number(steer), thrust: Number(thrust), bearing: Number(bearing) });
@@ -85,11 +97,11 @@
   }
 
   function rematch() {
-    clearInterval(pollTimer); credentials = null; match = null; resultRecorded = false; phase = 'lobby'; error = ''; const url = new URL(window.location.href); url.searchParams.delete('pvp'); history.replaceState({}, '', url); pollTimer = setInterval(loadMatch, 900);
+    clearTimeout(pollTimer); credentials = null; match = null; resultRecorded = false; phase = 'lobby'; error = ''; const url = new URL(window.location.href); url.searchParams.delete('pvp'); history.replaceState({}, '', url); schedulePoll(2600);
   }
 
   function leave() {
-    clearInterval(pollTimer); const url = new URL(window.location.href); url.searchParams.delete('pvp'); history.replaceState({}, '', url); onExit();
+    clearTimeout(pollTimer); const url = new URL(window.location.href); url.searchParams.delete('pvp'); history.replaceState({}, '', url); onExit();
   }
 
   onMount(() => {
@@ -103,8 +115,8 @@
     const onOffline = () => { online = false; offlineAt = Date.now(); error = 'You are offline. Reconnect to continue the duel.'; track('pvp_disconnected', { matchId: match?.id || null }); };
     const onVisible = () => document.visibilityState === 'visible' && loadMatch();
     window.addEventListener('online', onOnline); window.addEventListener('offline', onOffline); document.addEventListener('visibilitychange', onVisible);
-    pollTimer = setInterval(loadMatch, 900);
-    return () => { clearInterval(pollTimer); window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onVisible); };
+    schedulePoll(900);
+    return () => { clearTimeout(pollTimer); window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onVisible); };
   });
 </script>
 

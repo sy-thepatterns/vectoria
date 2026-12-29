@@ -14,6 +14,7 @@
   let activeStep = $state(0);
   let steps = $state([{ kind: 'rotate', amount: 0 }]);
   let attempts = $state(0);
+  let hintExposed = $state(false);
   let battleReady = $state(false), transitionTimer;
   const target = $derived(shiftLevels[level]);
   const step = $derived(steps[activeStep]);
@@ -80,7 +81,7 @@
 
   function resetLevel() {
     track('shift_reset', { level: target.id, levelIndex: level + 1, attempt: attempts });
-    activeStep = 0;
+    activeStep = 0; attempts = 0; hintExposed = false;
     steps = freshSteps();
   }
 
@@ -89,7 +90,7 @@
     attempts++;
     const success = shiftMatch(target, steps);
     const errors = steps.map((item, index) => ({ step: index + 1, kindCorrect: item.kind === target.operations[index]?.kind, amountDelta: target.operations[index] ? Number(item.amount) - Number(target.operations[index].amount) : null, absoluteAmountError: target.operations[index] ? Math.abs(Number(item.amount) - Number(target.operations[index].amount)) : null }));
-    track('shift_check', { level: target.id, levelIndex: level + 1, attempt: attempts, success, meanAbsoluteError: errors.filter(item => item.absoluteAmountError !== null).reduce((sum, item) => sum + item.absoluteAmountError, 0) / Math.max(1, errors.length), errors, operations: steps.map(item => ({ kind: item.kind, amount: Number(item.amount) })) });
+    track('shift_check', { level: target.id, challengeVersion: target.version, levelIndex: level + 1, attempt: attempts, success, hintsUsed: hintExposed ? 1 : 0, assessmentPhase: hintExposed ? 'assisted' : 'independent', meanAbsoluteError: errors.filter(item => item.absoluteAmountError !== null).reduce((sum, item) => sum + item.absoluteAmountError, 0) / Math.max(1, errors.length), errors, operations: steps.map(item => ({ kind: item.kind, amount: Number(item.amount) })) });
     if (success) {
       track('shift_level_completed', { level: target.id, levelIndex: level + 1, attempts });
       if (level < shiftLevels.length - 1) {
@@ -115,7 +116,8 @@
     if (unresolved >= 0) activeStep = unresolved;
     const operation = target.operations[Math.max(0, unresolved)];
     const current = steps[Math.max(0, unresolved)];
-    track('shift_hint_used', { level: target.id, levelIndex: level + 1, activeStep: Math.max(0, unresolved) + 1, attempt: attempts });
+    hintExposed = true;
+    track('shift_hint_used', { level: target.id, challengeVersion: target.version, levelIndex: level + 1, activeStep: Math.max(0, unresolved) + 1, attempt: attempts });
     if (current.kind !== operation.kind) feedback(`Step ${Math.max(0, unresolved) + 1}: choose ${labels[operation.kind]}.`);
     else if (Math.abs(Number(current.amount) - operation.amount) <= target.tolerance) feedback('That step is lined up. Submit the map.');
     else feedback(`Step ${Math.max(0, unresolved) + 1}: move the strength ${Number(current.amount) < operation.amount ? 'right' : 'left'} toward ${operation.amount}.`);

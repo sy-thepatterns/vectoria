@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { add, applyOperations, bearingBetween, resolveBattleTurn, resolveVectorCommand, shiftMatch, transform } from '../src/rules.js';
+import { add, applyOperations, BATTLE_BOUNDS, bearingBetween, resolveBattleTurn, resolveVectorCommand, shiftMatch, transform } from '../src/rules.js';
 import { battleLevels, shiftLevels } from '../src/config.js';
 import { localizedPulseValue, periodicWaveValue, pulseTraceCheck, waveValue } from '../archive/trace/rules.js';
 import { traceLevels } from '../archive/trace/config.js';
@@ -180,4 +180,13 @@ test('BATTLE misses when firing at the enemy origin instead of leading it', () =
     playerMove: { x: 0, y: 0 }, bearing: 0,
   });
   assert.equal(result.playerHit, false);
+});
+test('BATTLE collision and rendering positions share bounded wall coordinates', () => {
+  const result = resolveVectorCommand({
+    player: { x: 11.2, y: 7.2 }, enemy: { x: 10, y: 7 },
+    enemyMove: { x: 2, y: 2 }, playerMove: { x: 2, y: 2 }, bearing: 0, bounds: BATTLE_BOUNDS,
+  });
+  assert.deepEqual(result.playerNext, { x: BATTLE_BOUNDS.maxX, y: BATTLE_BOUNDS.maxY });
+  assert.deepEqual(result.enemyNext, { x: BATTLE_BOUNDS.maxX, y: BATTLE_BOUNDS.maxY });
+  assert.equal(Number.isFinite(result.playerShotEnd.x), true);
 });

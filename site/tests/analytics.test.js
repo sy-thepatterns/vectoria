@@ -57,3 +57,28 @@ test('summary keeps stage attempt and completion metrics separate', () => {
   assert.equal(summary.byStage[0].interactions, 1);
   assert.equal(summary.byStage[0].averageScore, 500);
 });
+
+test('run lifecycle summary counts duplicate terminal events once', () => {
+  const events = [
+    { id: 'start', runId: 'run-1', sessionId: 'session-1', name: 'run_started', timestamp: '2026-12-27T10:00:00.000Z', properties: { stage: 'shift', mode: 'diagnostic' } },
+    { id: 'end-a', runId: 'run-1', sessionId: 'session-1', name: 'run_ended', timestamp: '2026-12-27T10:00:10.000Z', properties: { stage: 'shift', reason: 'completed', durationMs: 10_000, score: 700 } },
+    { id: 'end-b', runId: 'run-1', sessionId: 'session-1', name: 'run_ended', timestamp: '2026-12-27T10:00:10.100Z', properties: { stage: 'shift', reason: 'completed', durationMs: 10_100, score: 800 } },
+  ];
+  const summary = summarizeAnalytics(events);
+  assert.equal(summary.starts, 1);
+  assert.equal(summary.completions, 1);
+  assert.equal(summary.completionRate, 1);
+  assert.equal(summary.byStage[0].completions, 1);
+  assert.equal(summary.byStage[0].averageScore, 700);
+});
+
+test('disabled analytics creates no research events', () => {
+  const tracker = createAnalytics({ storage: memoryStorage(), sessionStorage: memoryStorage(), enabled: false, autoFlush: false });
+  assert.equal(tracker.start({ consent: false }), null);
+  assert.equal(tracker.beginRun({ stage: 'shift' }), null);
+  assert.equal(tracker.getEvents().length, 0);
+  tracker.setEnabled(true);
+  tracker.start({ consent: true });
+  assert.equal(tracker.getEvents().length, 1);
+  tracker.destroy();
+});

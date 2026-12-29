@@ -1,6 +1,6 @@
 # Vectoria analytics and PvP data
 
-Vectoria does not require accounts. It creates a random anonymous browser ID
+Vectoria does not require accounts. It creates a random pseudonymous browser ID
 and stores it in `localStorage`, alongside the local analytics log. A new run ID
 is created for each solo chapter attempt or PvP match, while a tab-scoped
 session ID groups activity from one visit.
@@ -34,12 +34,12 @@ Useful environment variables:
 
 ```sh
 PORT=8787
-VECTORIA_DATA_FILE=/persistent/path/vectoria.json
 VECTORIA_ALLOWED_ORIGIN=https://vectoria.example
 VITE_API_BASE=/api
 VITE_ANALYTICS_ENDPOINT=/api/events
 VECTORIA_ADMIN_TOKEN=use-a-secret-server-only-value
 VECTORIA_DATA_FILE=/persistent/path/vectoria.json
+VECTORIA_RETENTION_DAYS=365
 ```
 
 In production, run `npm run server` behind the same origin or configure
@@ -64,15 +64,21 @@ The app sends credential-free `POST` requests to `/api/events` by default:
 }
 ```
 
-Events include anonymous `browserId`, `sessionId` and `runId` fields. The queue
-keeps failed batches locally and retries after later events. Each request
-contains at most 100 events. The local log keeps the latest 2,000 events and
-the delivery queue keeps the latest 500. The server deduplicates events by
-event ID.
+Events include pseudonymous `browserId`, `sessionId` and `runId` fields. The
+queue is durable when IndexedDB is available, falls back to localStorage when
+it is not, drains acknowledged batches until empty, and retries after later
+activity or reconnect. Each request contains at most 100 events. The server
+validates the schema, acknowledges IDs only after an atomic JSON write, and
+rejects conflicting replays of the same ID.
+
+Research telemetry is gated by the entry-screen collection choice. Declining
+does not create or upload diagnostic events; solo/PvP competition data remains
+a separate casual leaderboard domain. Completion rates use unique run IDs and
+terminal states rather than raw completion-event counts.
 
 ## Shared solo leaderboard
 
-- `POST /api/runs/solo` records a bounded anonymous solo run.
+- `POST /api/runs/solo` records a bounded pseudonymous casual solo run.
 - `GET /api/leaderboards?mode=solo` returns per-run shared scores.
 
 The client keeps a local fallback score if the API is unavailable.
@@ -80,20 +86,29 @@ The client keeps a local fallback score if the API is unavailable.
 ## Protected analytics API
 
 - `GET /api/analytics` returns the filtered summary.
+- `GET /api/challenges` returns the immutable `open-house-v1` challenge catalog.
+- `GET /api/admin/export` returns the consented `gameplay_attempts.csv` shape.
 - Supply `x-vectoria-admin-token` matching `VECTORIA_ADMIN_TOKEN`.
 - Optional filters: `stage`, `screen`, `from`, and `to`.
 
 The analytics view intentionally does not implement class/cohort IDs. Its
 comparison groups are device categories only.
 
+Retention is time-based rather than an arbitrary rolling event cap. The server
+uses `VECTORIA_RETENTION_DAYS` (30–3650 days, default 365) for its cleanup job.
+Backup, deletion and access approval remain deployment-owner responsibilities.
+
 ## PvP API
 
 - `POST /api/matches` creates an invite and returns private reconnect details.
 - `POST /api/matches/join` joins a six-character invite code.
-- `GET /api/matches/:id` polls the participant-safe match state.
-- `POST /api/matches/:id/commands` locks one private turn command.
-- `GET /api/leaderboards?mode=pvp` returns aggregate anonymous rankings.
+- `GET /api/matches/:id` polls the participant-safe match state. Participant
+  credentials are sent in `x-vectoria-participant` and
+  `x-vectoria-reconnect-token` headers, never in URLs.
+- `POST /api/matches/:id/commands` locks one private turn command using the
+  same headers.
+- `GET /api/leaderboards?mode=pvp` returns aggregate pseudonymous rankings.
 
 The server reveals neither player's command until both have locked. It then
 resolves both moves and shots together, records one run per participant when
-the match finishes, and updates the leaderboard by anonymous browser ID.
+the match finishes, and updates the leaderboard by pseudonymous browser ID.

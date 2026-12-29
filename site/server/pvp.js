@@ -40,6 +40,7 @@ export function createPvpEngine(state = {}, options = {}) {
   state.runs ||= [];
   const now = options.now ?? Date.now;
   const random = options.random ?? Math.random;
+  const retentionMs = options.retentionMs ?? 365 * 24 * 60 * 60_000;
 
   function uniqueCode() {
     let code;
@@ -155,8 +156,9 @@ export function createPvpEngine(state = {}, options = {}) {
     for (const [matchId, match] of Object.entries(state.matches)) {
       if (match.status === 'expired' && match.updatedAt < cutoff) delete state.matches[matchId];
     }
-    state.events = (state.events || []).slice(-20_000);
-    state.runs = state.runs.slice(-10_000);
+    const recordsCutoff = now() - retentionMs;
+    state.events = (state.events || []).filter(event => !event.timestamp || Date.parse(event.timestamp) >= recordsCutoff);
+    state.runs = state.runs.filter(run => !run.endedAt || run.endedAt >= recordsCutoff);
   }
 
   return { state, createMatch, joinMatch, viewMatch, submitCommand, leaderboard, soloLeaderboard, expire, prune };

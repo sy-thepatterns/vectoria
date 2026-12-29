@@ -22,9 +22,11 @@ const evaluate = async expression => (await cdp('Runtime.evaluate', { expression
 try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await cdp('Page.navigate', { url: baseUrl }); await wait(900);
+  await evaluate(`document.querySelector('.collection-entry .primary')?.click()`); await wait(500);
   let home = await evaluate(`JSON.stringify({nav:document.querySelectorAll('.mobile-nav').length, stages:document.querySelectorAll('.trail-node').length, mapHeight:Math.round(document.querySelector('.hero-full')?.getBoundingClientRect().height || 0), horizontalOverflow:document.documentElement.scrollWidth > document.documentElement.clientWidth + 2})`); home = JSON.parse(home);
   assert.equal(home.nav, 0, 'bottom navigation should be absent'); assert.equal(home.stages, 3, 'home should show three adventure stages'); assert.ok(home.mapHeight >= 600, 'mobile map should fill the first screen'); assert.equal(home.horizontalOverflow, false, 'mobile page must not overflow horizontally');
-  await evaluate(`localStorage.setItem('vectoria-completed-v2', JSON.stringify(['shift'])); location.reload()`); await wait(900); await evaluate(`document.querySelector('.trail-battle')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))`); await wait(900);
+  await evaluate(`localStorage.setItem('vectoria-research-choice-v1', JSON.stringify({choice:'accepted', policyVersion:'qa'})); localStorage.setItem('vectoria-completed-v2', JSON.stringify(['shift'])); location.reload()`); await wait(900); await evaluate(`document.querySelector('.trail-battle')?.click()`); await wait(900);
+  await evaluate(`document.querySelector('.trail-battle')?.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`); await wait(500);
   let battle = await evaluate(`JSON.stringify({arena:Math.round(document.querySelector('.battle-viewport')?.getBoundingClientRect().height || 0), nav:document.querySelectorAll('.mobile-nav').length, controls:!!document.querySelector('.tutorial-vector-panel,.command-rack')})`); battle = JSON.parse(battle);
   assert.ok(battle.arena >= 240, 'battle arena should remain large on mobile'); assert.equal(battle.nav, 0, 'game should not show bottom navigation'); assert.equal(battle.controls, true, 'battle controls should render');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true }); await wait(500);

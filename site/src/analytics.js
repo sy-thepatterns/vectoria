@@ -3,8 +3,9 @@ const QUEUE_KEY = 'vectoria-analytics-queue-v1';
 const SESSION_KEY = 'vectoria-analytics-session-v1';
 const BROWSER_KEY = 'vectoria-anonymous-browser-v1';
 const MAX_EVENTS = 2000;
-const MAX_QUEUE = 500;
-const RELEVANT_EVENTS = new Set(['session_started','page_viewed','run_started','run_ended','stage_started','stage_completed','stage_abandoned','first_input','idle_started','idle_ended','page_hidden','api_error','shift_reset','shift_check','shift_level_completed','shift_hint_used','battle_turn','battle_tutorial_completed','battle_run_started','battle_encounter_completed','battle_run_ended','battle_hint_used','pvp_opened','pvp_match_created','pvp_match_joined','pvp_match_started','pvp_turn_locked','pvp_turn_resolved','pvp_match_finished','pvp_disconnected','pvp_reconnected','pvp_api_error']);
+const IDB_NAME = 'vectoria-telemetry-v1';
+const IDB_STORE = 'pending-events';
+const RELEVANT_EVENTS = new Set(['session_started','page_viewed','run_started','run_ended','stage_started','stage_completed','stage_abandoned','freeplay_completed','first_input','idle_started','idle_ended','page_hidden','api_error','shift_reset','shift_check','shift_level_completed','shift_hint_used','battle_turn','battle_tutorial_completed','battle_run_started','battle_encounter_completed','battle_run_ended','battle_hint_used','pvp_opened','pvp_match_created','pvp_match_joined','pvp_match_started','pvp_turn_locked','pvp_turn_resolved','pvp_match_finished','pvp_disconnected','pvp_reconnected','pvp_api_error']);
 
 function safeJson(storage, key, fallback) {
   if (!storage) return fallback;
@@ -19,6 +20,39 @@ function safeJson(storage, key, fallback) {
 function save(storage, key, value) {
   if (!storage) return;
   try { storage.setItem(key, JSON.stringify(value)); } catch { /* Storage can be disabled or full. */ }
+}
+
+function openQueueDb(indexedDb) {
+  if (!indexedDb) return Promise.resolve(null);
+  return new Promise(resolve => {
+    try {
+      const request = indexedDb.open(IDB_NAME, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(IDB_STORE, { keyPath: 'id' });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+
+function idbPut(db, event) {
+  if (!db) return;
+  try { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put({ ...event, queuedAt: Date.now(), retryCount: 0, status: 'pending' }); } catch { /* local fallback remains authoritative */ }
+}
+
+function idbDelete(db, ids) {
+  if (!db || !ids.length) return;
+  try { const tx = db.transaction(IDB_STORE, 'readwrite'); const store = tx.objectStore(IDB_STORE); ids.forEach(id => store.delete(id)); } catch { /* best effort */ }
+}
+
+function idbRead(db) {
+  if (!db) return Promise.resolve([]);
+  return new Promise(resolve => {
+    try {
+      const request = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).getAll();
+      request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+      request.onerror = () => resolve([]);
+    } catch { resolve([]); }
+  });
 }
 
 function randomId(random = Math.random) {
@@ -42,6 +76,7 @@ function clean(value, depth = 0) {
 export function summarizeAnalytics(events = []) {
   const sessions = new Set();
   const browserSessions = new Map(), stages = new Map(), levels = new Map();
+  const runs = new Map();
   let starts = 0, completions = 0, interactions = 0, totalCompletionMs = 0, completionDurations = 0, tutorialStarts = 0, tutorialCompletions = 0, apiErrors = 0, totalIdleMs = 0, firstInputTotalMs = 0, firstInputCount = 0, pvpLatencyTotalMs = 0, pvpLatencyCount = 0, pvpWaitTotalMs = 0, pvpWaitCount = 0, disconnects = 0, reconnects = 0;
   for (const event of events) {
     if (event.sessionId) sessions.add(event.sessionId);
@@ -55,6 +90,14 @@ export function summarizeAnalytics(events = []) {
     if (event.name === 'pvp_reconnected') reconnects++;
     if (event.name === 'stage_started' && event.properties?.stage === 'battle') tutorialStarts++;
     if (event.name === 'battle_tutorial_completed') tutorialCompletions++;
+    if (event.runId) {
+      const run = runs.get(event.runId) || { id: event.runId, stage: event.properties?.stage || '', mode: event.properties?.mode || '', started: false, terminal: null, durationMs: 0, score: 0, sessionId: event.sessionId };
+      if (event.properties?.stage && !run.stage) run.stage = event.properties.stage;
+      if (event.properties?.mode && !run.mode) run.mode = event.properties.mode;
+      if (event.name === 'run_started') run.started = true;
+      if (event.name === 'run_ended' && !run.terminal) { run.terminal = event.properties?.reason || 'unknown'; run.durationMs = Number(event.properties?.durationMs) || 0; run.score = Number(event.properties?.score) || 0; }
+      runs.set(event.runId, run);
+    }
     const stage = event.properties?.stage;
     if (!stage) continue;
     const item = stages.get(stage) || { stage, starts: 0, completions: 0, interactions: 0, averageCompletionMs: 0, totalScore: 0, _duration: 0 };
@@ -72,6 +115,35 @@ export function summarizeAnalytics(events = []) {
     if (event.name === 'shift_hint_used' && event.properties?.level) { const level = levels.get(event.properties.level) || { level: event.properties.level, attempts: 0, successes: 0, hints: 0, errorTotal: 0, errorCount: 0 }; level.hints++; levels.set(event.properties.level, level); }
     stages.set(stage, item);
   }
+  // Run IDs are the authoritative unit. Legacy stage events remain supported
+  // for older local records that predate run lifecycle metadata.
+  const lifecycleRuns = [...runs.values()].filter(run => run.started);
+  if (lifecycleRuns.length) {
+    starts = lifecycleRuns.length;
+    completions = lifecycleRuns.filter(run => run.terminal === 'completed').length;
+    totalCompletionMs = lifecycleRuns.filter(run => run.terminal === 'completed' && run.durationMs >= 0).reduce((sum, run) => sum + run.durationMs, 0);
+    completionDurations = lifecycleRuns.filter(run => run.terminal === 'completed' && run.durationMs >= 0).length;
+    stages.clear();
+    for (const run of lifecycleRuns) {
+      const item = stages.get(run.stage) || { stage: run.stage, starts: 0, completions: 0, interactions: 0, averageCompletionMs: 0, totalScore: 0, _duration: 0 };
+      item.starts++;
+      if (run.terminal === 'completed') { item.completions++; item.totalScore += run.score; item._duration += run.durationMs; }
+      stages.set(run.stage, item);
+    }
+    for (const event of events) {
+      if (!event.runId || !lifecycleRuns.some(run => run.id === event.runId)) continue;
+      if (event.name !== 'shift_check' && event.name !== 'battle_turn') continue;
+      const stage = event.properties?.stage || lifecycleRuns.find(run => run.id === event.runId)?.stage;
+      const item = stages.get(stage); if (item) item.interactions++;
+    }
+  }
+  const uniqueCompletions = new Set();
+  for (const event of events) {
+    if (event.name === 'stage_completed') {
+      const key = event.runId || `${event.sessionId || 'legacy'}:${event.properties?.stage || ''}`;
+      if (!uniqueCompletions.has(key)) uniqueCompletions.add(key); else if (!runs.size) completions = Math.max(0, completions - 1);
+    }
+  }
   const byStage = [...stages.values()].map(item => ({
     stage: item.stage,
     starts: item.starts,
@@ -85,8 +157,8 @@ export function summarizeAnalytics(events = []) {
     sessions: sessions.size,
     events: events.length,
     starts,
-    completions,
-    completionRate: starts ? completions / starts : 0,
+    completions: lifecycleRuns.length ? completions : uniqueCompletions.size,
+    completionRate: starts ? (lifecycleRuns.length ? completions : uniqueCompletions.size) / starts : 0,
     interactions,
     averageCompletionMs: completionDurations ? Math.round(totalCompletionMs / completionDurations) : 0,
     byStage,
@@ -105,17 +177,26 @@ export function createAnalytics(options = {}) {
   const now = options.now ?? Date.now;
   const random = options.random ?? Math.random;
   const fetcher = options.fetch ?? globalThis.fetch?.bind(globalThis);
+  const indexedDb = options.indexedDB ?? globalThis.indexedDB;
+  let enabled = options.enabled !== false;
   let events = safeJson(local, LOG_KEY, []).filter(event => RELEVANT_EVENTS.has(event?.name));
   let queue = safeJson(local, QUEUE_KEY, []).filter(event => RELEVANT_EVENTS.has(event?.name));
-  let browserId = local?.getItem?.(BROWSER_KEY);
-  if (!browserId) { browserId = randomId(random); try { local?.setItem?.(BROWSER_KEY, browserId); } catch { /* Local storage is optional. */ } }
-  let sessionId = session?.getItem?.(SESSION_KEY);
-  const newSession = !sessionId;
-  if (!sessionId) {
-    sessionId = randomId(random);
-    try { session?.setItem?.(SESSION_KEY, sessionId); } catch { /* Session storage is optional. */ }
+  let browserId = local?.getItem?.(BROWSER_KEY) || null;
+  let sessionId = session?.getItem?.(SESSION_KEY) || null;
+  let newSession = !sessionId;
+  function ensureIdentity() {
+    if (!browserId) { browserId = randomId(random); try { local?.setItem?.(BROWSER_KEY, browserId); } catch { /* Local storage is optional. */ } }
+    if (!sessionId) { sessionId = randomId(random); newSession = true; try { session?.setItem?.(SESSION_KEY, sessionId); } catch { /* Local storage is optional. */ } }
   }
-  let flushTimer, activeRunId = null;
+  let flushTimer, activeRunId = null, flushPromise = null;
+  const dbReady = openQueueDb(indexedDb);
+  dbReady.then(async db => {
+    const durable = await idbRead(db);
+    if (!durable.length) return;
+    const known = new Set(queue.map(event => event.id));
+    queue = [...queue, ...durable.filter(event => !known.has(event.id))];
+    persist();
+  });
 
   function persist() {
     save(local, LOG_KEY, events);
@@ -123,6 +204,8 @@ export function createAnalytics(options = {}) {
   }
 
   function track(name, properties = {}) {
+    if (!enabled) return null;
+    ensureIdentity();
     if (!/^[a-z][a-z0-9_]{1,59}$/.test(name)) throw new Error(`Invalid analytics event: ${name}`);
     const eventRunId = properties.runId || activeRunId;
     const eventProperties = { ...properties }; delete eventProperties.runId;
@@ -131,8 +214,9 @@ export function createAnalytics(options = {}) {
       browserId, sessionId, runId: eventRunId || null, name, timestamp: new Date(now()).toISOString(), properties: clean(eventProperties) || {},
     };
     events = [...events, event].slice(-MAX_EVENTS);
-    queue = [...queue, event].slice(-MAX_QUEUE);
+    queue = [...queue, event];
     persist();
+    dbReady.then(db => idbPut(db, event));
     if (endpoint && options.autoFlush !== false) {
       clearTimeout(flushTimer);
       flushTimer = setTimeout(flush, options.flushDelay ?? 2500);
@@ -141,30 +225,44 @@ export function createAnalytics(options = {}) {
   }
 
   async function flush() {
+    if (flushPromise) return flushPromise;
+    flushPromise = (async () => {
     clearTimeout(flushTimer);
+    await dbReady;
     if (!endpoint || !fetcher || !queue.length) return { sent: 0, pending: queue.length };
-    const batch = queue.slice(0, 100);
+    let sentTotal = 0;
     try {
-      const response = await fetcher(endpoint, {
-        method: 'POST', credentials: 'omit', keepalive: true,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ app: 'vectoria', schemaVersion: 2, events: batch }),
-      });
-      if (!response.ok) throw new Error(`Analytics endpoint returned ${response.status}`);
-      const sent = new Set(batch.map(event => event.id));
-      queue = queue.filter(event => !sent.has(event.id));
-      persist();
-      return { sent: batch.length, pending: queue.length };
+      while (queue.length) {
+        const batch = queue.slice(0, 100);
+        const response = await fetcher(endpoint, {
+          method: 'POST', credentials: 'omit', keepalive: batch.length <= 20,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ app: 'vectoria', schemaVersion: 2, events: batch }),
+        });
+        if (!response.ok) throw new Error(`Analytics endpoint returned ${response.status}`);
+        const payload = await response.json?.().catch?.(() => ({})) || {};
+        const acknowledged = new Set(Array.isArray(payload.acceptedIds) ? payload.acceptedIds : batch.map(event => event.id));
+        if (!acknowledged.size) break;
+        queue = queue.filter(event => !acknowledged.has(event.id));
+        idbDelete(await dbReady, [...acknowledged]);
+        sentTotal += acknowledged.size;
+        persist();
+      }
+      return { sent: sentTotal, pending: queue.length };
     } catch {
-      return { sent: 0, pending: queue.length };
+      return { sent: sentTotal, pending: queue.length };
     }
+    })();
+    try { return await flushPromise; } finally { flushPromise = null; }
   }
 
   function start(properties = {}) {
-    return track(newSession ? 'session_started' : 'page_viewed', properties);
+    const name = newSession ? 'session_started' : 'page_viewed';
+    const event = track(name, properties); newSession = false; return event;
   }
 
   function beginRun(properties = {}) {
+    if (!enabled) return null;
     activeRunId = randomId(random);
     track('run_started', { ...properties, runId: activeRunId });
     return activeRunId;
@@ -184,8 +282,9 @@ export function createAnalytics(options = {}) {
     return { app: 'vectoria', schemaVersion: 2, exportedAt: new Date(now()).toISOString(), summary: getSummary(), events: getEvents() };
   }
   function destroy() { clearTimeout(flushTimer); }
+  function setEnabled(value) { enabled = Boolean(value); if (!enabled) activeRunId = null; }
 
-  return { track, start, beginRun, endRun, flush, getEvents, getSummary, exportData, destroy, endpoint, remoteEnabled: Boolean(endpoint), sessionId, browserId, get activeRunId() { return activeRunId; } };
+  return { track, start, beginRun, endRun, flush, getEvents, getSummary, exportData, destroy, setEnabled, get enabled() { return enabled; }, endpoint, remoteEnabled: Boolean(endpoint), get sessionId() { return sessionId; }, get browserId() { return browserId; }, get activeRunId() { return activeRunId; } };
 }
 
 export const analytics = createAnalytics();

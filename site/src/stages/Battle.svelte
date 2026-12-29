@@ -2,11 +2,11 @@
   import { onMount } from 'svelte';
   import * as d3 from 'd3';
   import { battleLevels } from '../config.js';
-  import { add, bearingBetween, clamp, distance, pointToSegmentDistance, polar, resolveBattleTurn, resolveVectorCommand } from '../rules.js';
+  import { add, bearingBetween, BATTLE_BOUNDS, clamp, distance, pointToSegmentDistance, polar, resolveBattleTurn, resolveVectorCommand } from '../rules.js';
   import { drawBlob } from '../fourier-art.js';
   import { playSound } from '../audio.js';
 
-  let { feedback, complete, reward = () => {}, resetRunScore = () => {}, track = () => {}, onPvp = () => {} } = $props();
+  let { feedback, complete, completeFreePlay = complete, beginFreePlayRun = () => {}, reward = () => {}, resetRunScore = () => {}, track = () => {}, onPvp = () => {} } = $props();
   let svg = $state();
   let mode = $state('tutorial');
   let encounter = $state(0), turn = $state(0);
@@ -165,8 +165,7 @@
   }
 
   function resolveTutorial() {
-    const result = resolveBattleTurn({ player, enemy, playerMove: tutorialMove, playerShot: tutorialShot, enemyMove });
-    result.playerNext = bound(result.playerNext); result.enemyNext = bound(result.enemyNext);
+    const result = resolveBattleTurn({ player, enemy, playerMove: tutorialMove, playerShot: tutorialShot, enemyMove, bounds: BATTLE_BOUNDS });
     const enemyProjectile = { start: enemy, end: player };
     resolving = true; animateTurn(result, enemyProjectile); clearTimeout(timer);
     timer = setTimeout(() => {
@@ -185,8 +184,7 @@
   }
 
   function resolveSandbox() {
-    const result = resolveVectorCommand({ player, enemy, playerMove, enemyMove, bearing: Number(bearing) });
-    result.playerNext = bound(result.playerNext); result.enemyNext = bound(result.enemyNext);
+    const result = resolveVectorCommand({ player, enemy, playerMove, enemyMove, bearing: Number(bearing), bounds: BATTLE_BOUNDS });
     const projectiles = [...torpedoes];
     if (turn % 2 === 0) projectiles.push({ ...result.enemyNext, bearing: wrap(bearingBetween(result.enemyNext, player)), life: 4, fresh: true });
     let enemyHit = false, launched = null; const nextProjectiles = [];
@@ -215,6 +213,7 @@
   }
 
   function enterSandbox() {
+    beginFreePlayRun();
     mode = 'sandbox'; encounter = 1; turn = 0; player = { x: 2, y: 4 }; enemy = { x: 8.7, y: 4.8 }; heading = 0; steer = 0; speed = 1.5; bearing = 0; playerHP = 100; enemyHP = battleLevels[1].hp; torpedoes = []; lastTurn = null; combo = 0; bestRunCombo = 0; score = 0;
     track('battle_run_started', { source: 'choice', encounter: 1 });
     feedback('Boss battle started. Turn, set magnitude, and aim.', 'success');
@@ -224,8 +223,8 @@
     track('battle_encounter_completed', { encounter, turns: turn, health, score, combo, bestRunCombo });
     const bonus = 150 + encounter * 25; score += bonus; reward({ points: bonus, combo, label: `${foe.name} cleared` }); encounter += 1; turn = 0; playerHP = Math.min(100, health + 14); enemy = { x: player.x < 6 ? 9.4 : 2.6, y: 1.8 + (encounter * 1.7) % 4.8 }; enemyHP = battleLevels[1 + ((encounter - 1) % (battleLevels.length - 1))].hp + Math.min(36, encounter * 4); lastTurn = null; feedback(`New blob entered. Repaired 14 HP. Run combo: ${combo}×.`, 'success');
   }
-  function endRun(text, reason = 'banked') { runOver = true; feedback(text); if (!recorded) { recorded = true; track('battle_run_ended', { reason, encounter, turns: turn, score, bestRunCombo, health: playerHP }); complete({ score: Math.max(1, score), combo: bestRunCombo }); } }
-  function restartSandbox() { track('battle_run_started', { source: 'restart', encounter: 1 }); resetRunScore(); mode = 'sandbox'; encounter = 1; turn = 0; player = { x: 2, y: 4 }; enemy = { x: 8.7, y: 4.8 }; heading = 0; steer = 0; speed = 1.5; bearing = 0; playerHP = 100; enemyHP = battleLevels[1].hp; torpedoes = []; lastTurn = null; combo = 0; bestRunCombo = 0; score = 0; resolving = false; runOver = false; recorded = false; feedback('New sandbox run.'); }
+  function endRun(text, reason = 'banked') { runOver = true; feedback(text); if (!recorded) { recorded = true; track('battle_run_ended', { reason, encounter, turns: turn, score, bestRunCombo, health: playerHP }); completeFreePlay({ score: Math.max(1, score), combo: bestRunCombo }); } }
+  function restartSandbox() { beginFreePlayRun(); track('battle_run_started', { source: 'restart', encounter: 1 }); resetRunScore(); mode = 'sandbox'; encounter = 1; turn = 0; player = { x: 2, y: 4 }; enemy = { x: 8.7, y: 4.8 }; heading = 0; steer = 0; speed = 1.5; bearing = 0; playerHP = 100; enemyHP = battleLevels[1].hp; torpedoes = []; lastTurn = null; combo = 0; bestRunCombo = 0; score = 0; resolving = false; runOver = false; recorded = false; feedback('New sandbox run.'); }
   function tutorialHint() {
     track('battle_hint_used', { mode: 'tutorial', turn: turn + 1 });
     const lead = tutorialShots.findIndex(choice => choice.kind === 'lead');

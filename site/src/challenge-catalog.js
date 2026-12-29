@@ -1,0 +1,12 @@
+// Immutable, reviewable challenge metadata. Bump challenge_version whenever
+// wording, geometry, assistance, tolerance, or rules compatibility changes.
+export const challengeCatalog = [
+  { challenge_id: 'shift-1', challenge_version: 3, question_set_id: 'open-house-v1', skill_id: 'rotation-recognition', topic: 'rotation', prompt: 'Recognise the rotation that restores the island.', canonical_answer: { kind: 'rotate', amount: 55 }, tolerance: 20, review_status: 'pending_tp_review', reviewed_by_tp: false, locale: 'en-SG', rules_version: 'vectoria-rules-v2' },
+  { challenge_id: 'shift-2', challenge_version: 3, question_set_id: 'open-house-v1', skill_id: 'shear-recognition', topic: 'shearing', prompt: 'Recognise the shear that restores the island.', canonical_answer: { kind: 'shear', amount: -60 }, tolerance: 20, review_status: 'pending_tp_review', reviewed_by_tp: false, locale: 'en-SG', rules_version: 'vectoria-rules-v2' },
+  { challenge_id: 'shift-3', challenge_version: 4, question_set_id: 'open-house-v1', skill_id: 'composition-order', topic: 'composed transformations', prompt: 'Choose the ordered changes that restore the island.', canonical_answer: [{ kind: 'rotate', amount: 40 }, { kind: 'move', amount: 50 }], tolerance: 22, review_status: 'pending_tp_review', reviewed_by_tp: false, locale: 'en-SG', rules_version: 'vectoria-rules-v2' },
+  { challenge_id: 'battle-v01', challenge_version: 1, question_set_id: 'open-house-v1', skill_id: 'vector-direction', topic: 'direction', prompt: 'Choose a movement or predicted destination.', canonical_answer: 'authored-option', tolerance: null, review_status: 'pending_tp_review', reviewed_by_tp: false, locale: 'en-SG', rules_version: 'vectoria-rules-v2' },
+  { challenge_id: 'battle-v02', challenge_version: 1, question_set_id: 'open-house-v1', skill_id: 'vector-magnitude', topic: 'magnitude', prompt: 'Compare or predict distance for a given direction.', canonical_answer: 'authored-option', tolerance: null, review_status: 'pending_tp_review', reviewed_by_tp: false, locale: 'en-SG', rules_version: 'vectoria-rules-v2' },
+  { challenge_id: 'battle-v03', challenge_version: 1, question_set_id: 'open-house-v1', skill_id: 'vector-addition', topic: 'vector addition and prediction', prompt: 'Predict the resulting destination from movement cues.', canonical_answer: 'authored-option', tolerance: null, review_status: 'pending_tp_review', reviewed_by_tp: false, locale: 'en-SG', rules_version: 'vectoria-rules-v2' },
+];
+
+export const challengeCatalogVersion = 'open-house-v1';

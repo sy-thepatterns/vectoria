@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 export default defineConfig({
-  plugins:[svelte()], base:'./', build:{outDir:'dist',emptyOutDir:true},
+  plugins:[svelte()], base:process.env.VITE_BASE || (process.env.GITHUB_ACTIONS ? '/vectoria/' : '/'), build:{outDir:'dist',emptyOutDir:true},
   server:{proxy:{'/api':'http://127.0.0.1:8787'}},
 });
