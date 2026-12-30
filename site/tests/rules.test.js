@@ -25,9 +25,9 @@ test('SHIFT composition applies operations in order', () => {
   const operations = [{ kind: 'stretch', amount: 50 }, { kind: 'move', amount: -20 }];
   assert.deepEqual(applyOperations(operations, point), transform('move', -20, transform('stretch', 50, point)));
 });
-test('SHIFT final build uses the obvious rotate-then-move sequence', () => {
-  assert.deepEqual(shiftLevels[2].operations.map(operation => operation.kind), ['rotate', 'move']);
-  assert.equal(shiftLevels[2].revealKind, true);
+test('SHIFT final build starts with shear before moving', () => {
+  assert.deepEqual(shiftLevels[2].operations.map(operation => operation.kind), ['shear', 'move']);
+  assert.equal(shiftLevels[2].revealKind, false);
   assert.ok(shiftLevels[2].tolerance >= 12);
 });
 test('SHIFT accepts a forgiving near-match without accepting the wrong transformation', () => {

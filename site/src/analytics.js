@@ -19,7 +19,7 @@ function safeJson(storage, key, fallback) {
 
 function save(storage, key, value) {
   if (!storage) return;
-  try { storage.setItem(key, JSON.stringify(value)); } catch { /* Storage can be disabled or full. */ }
+  try { storage.setItem(key, JSON.stringify(value)); } catch {}
 }
 
 function openQueueDb(indexedDb) {
@@ -36,12 +36,12 @@ function openQueueDb(indexedDb) {
 
 function idbPut(db, event) {
   if (!db) return;
-  try { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put({ ...event, queuedAt: Date.now(), retryCount: 0, status: 'pending' }); } catch { /* local fallback remains authoritative */ }
+  try { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put({ ...event, queuedAt: Date.now(), retryCount: 0, status: 'pending' }); } catch {}
 }
 
 function idbDelete(db, ids) {
   if (!db || !ids.length) return;
-  try { const tx = db.transaction(IDB_STORE, 'readwrite'); const store = tx.objectStore(IDB_STORE); ids.forEach(id => store.delete(id)); } catch { /* best effort */ }
+  try { const tx = db.transaction(IDB_STORE, 'readwrite'); const store = tx.objectStore(IDB_STORE); ids.forEach(id => store.delete(id)); } catch {}
 }
 
 function idbRead(db) {
@@ -115,8 +115,6 @@ export function summarizeAnalytics(events = []) {
     if (event.name === 'shift_hint_used' && event.properties?.level) { const level = levels.get(event.properties.level) || { level: event.properties.level, attempts: 0, successes: 0, hints: 0, errorTotal: 0, errorCount: 0 }; level.hints++; levels.set(event.properties.level, level); }
     stages.set(stage, item);
   }
-  // Run IDs are the authoritative unit. Legacy stage events remain supported
-  // for older local records that predate run lifecycle metadata.
   const lifecycleRuns = [...runs.values()].filter(run => run.started);
   if (lifecycleRuns.length) {
     starts = lifecycleRuns.length;
@@ -185,8 +183,8 @@ export function createAnalytics(options = {}) {
   let sessionId = session?.getItem?.(SESSION_KEY) || null;
   let newSession = !sessionId;
   function ensureIdentity() {
-    if (!browserId) { browserId = randomId(random); try { local?.setItem?.(BROWSER_KEY, browserId); } catch { /* Local storage is optional. */ } }
-    if (!sessionId) { sessionId = randomId(random); newSession = true; try { session?.setItem?.(SESSION_KEY, sessionId); } catch { /* Local storage is optional. */ } }
+    if (!browserId) { browserId = randomId(random); try { local?.setItem?.(BROWSER_KEY, browserId); } catch {} }
+    if (!sessionId) { sessionId = randomId(random); newSession = true; try { session?.setItem?.(SESSION_KEY, sessionId); } catch {} }
   }
   let flushTimer, activeRunId = null, flushPromise = null;
   const dbReady = openQueueDb(indexedDb);

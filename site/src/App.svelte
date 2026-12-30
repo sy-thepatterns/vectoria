@@ -8,7 +8,7 @@
   import Battle from './stages/Battle.svelte';
   import Pvp from './stages/Pvp.svelte';
   import { apiUrl } from './api.js';
-  import { isMuted, playSound, setMuted, toggleAmbient } from './audio.js';
+  import { isMuted, playSound, setMuted, startAmbient, stopAmbient } from './audio.js';
 
   const playable = stages;
   const configuredShareUrl = (import.meta.env.VITE_PUBLIC_URL || '').trim();
@@ -26,7 +26,7 @@
   let profile = $state(freshProfile()), board = $state([]), sharedBoard = $state([]), soloBoardLoading = $state(false), hydrated = $state(false), toast = $state(''), boardFilter = $state('all'), shareUrl = $state('');
   let pvpCode = $state(''), pvpBoard = $state([]), pvpLoading = $state(false);
   let analyticsSummary = $state(analytics.getSummary()), analyticsSource = $state('local'), adminToken = $state(''), analyticsStage = $state(''), analyticsScreen = $state(''), analyticsFrom = $state(''), analyticsTo = $state('');
-  let soundMuted = $state(true);
+  let soundMuted = $state(false);
   let stageStartedAt = $state(0), frozenElapsed = $state(0), clock = $state(Date.now()), activeStageCompleted = false, firstInputTracked = $state(false), idleStartedAt = 0, totalIdleMs = 0;
   let toastTimer, feedbackTimer;
   const stage = $derived(stages.find(item => item.id === current));
@@ -65,7 +65,7 @@
     stageStartedAt = Date.now(); clock = stageStartedAt; frozenElapsed = 0; activeStageCompleted = false; firstInputTracked = false; idleStartedAt = 0; totalIdleMs = 0;
     analytics.beginRun({ stage: id, mode: 'diagnostic', consent: researchEnabled, policyVersion: collectionPolicyVersion, questionSetId: 'open-house-v1' });
     analytics.track('stage_started', { stage: id, returning: completed.includes(id), screen: screenBucket() });
-    feedback(id === 'battle' ? 'Pick your move, then choose your attack.' : 'Make a choice, watch the world react, and build your score.');
+    feedback(id === 'battle' ? 'Dodge the enemy’s attack and unleash a counter-attack!' : 'The map is crooked! Fix it so the blob can navigate to the flag.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function go(target) { leaveStage(target); if (view === 'pvp') analytics.endRun('left', { stage: 'pvp', destination: target }); clearTimeout(feedbackTimer); current = null; view = target; message = ''; tone = ''; if (target === 'analytics') refreshAnalytics(); if (target === 'leaderboard') fetchPvpBoard(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -77,7 +77,7 @@
     if (!points) return; runScore += points;
     profile = { ...profile, xp: profile.xp + points }; celebrate(`+${points} pts · ${label}`);
   }
-  function toggleSound() { soundMuted = setMuted(!soundMuted); localStorage.setItem('vectoria-sound-muted', String(soundMuted)); if (!soundMuted) { playSound('select'); toggleAmbient(); } }
+  function toggleSound() { soundMuted = setMuted(!soundMuted); localStorage.setItem('vectoria-sound-muted', String(soundMuted)); if (!soundMuted) { playSound('select'); startAmbient(); } }
   function complete(result = {}) {
     if (activeStageCompleted) return false;
     const firstClear = !completed.includes(current), bonus = firstClear ? 120 : 35;
@@ -124,13 +124,13 @@
     try {
       const response = await fetch(apiUrl('/runs/solo'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...entry, tag: profile.name, browserId: analytics.browserId }) });
       if (response.ok) await fetchSoloBoard();
-    } catch { analytics.track('api_error', { endpoint: '/api/runs/solo', status: 0, reason: 'network' }); /* The local score remains visible when the shared service is unavailable. */ }
+    } catch { analytics.track('api_error', { endpoint: '/api/runs/solo', status: 0, reason: 'network' }); }
   }
   function normalizeSoloEntry(entry) { return { id: entry.id, name: entry.tag || 'ANON', tag: entry.tag || 'ANON', stage: entry.stage, score: Number(entry.score) || 0, createdAt: Number(entry.createdAt) || Date.now(), durationMs: entry.durationMs }; }
   async function fetchSoloBoard() {
     soloBoardLoading = true;
     try { const response = await fetch(apiUrl('/leaderboards?mode=solo')); const data = await response.json(); if (!response.ok) analytics.track('api_error', { endpoint: '/leaderboards', status: response.status }); if (response.ok && Array.isArray(data.entries)) sharedBoard = data.entries.map(normalizeSoloEntry); }
-    catch { analytics.track('api_error', { endpoint: '/api/leaderboards', status: 0, reason: 'network' }); /* Keep the local fallback. */ }
+    catch { analytics.track('api_error', { endpoint: '/api/leaderboards', status: 0, reason: 'network' }); }
     finally { soloBoardLoading = false; }
   }
   async function fetchRemoteAnalytics() {
@@ -166,7 +166,7 @@
       if (code) localStorage.setItem('vectoria-pending-pvp-code', code);
       const missing = playable.find(item => !completed.includes(item.id));
       if (missing) open(missing.id);
-      message = 'Clear both base chapters to unlock player battles.';
+      message = 'Clear the chapters before fighting against friends';
       return;
     }
     leaveStage('pvp'); current = null; view = 'pvp'; runScore = 0; stageStartedAt = Date.now(); clock = stageStartedAt; frozenElapsed = 0; firstInputTracked = false; idleStartedAt = 0; totalIdleMs = 0; pvpCode = code || localStorage.getItem('vectoria-pending-pvp-code') || '';
@@ -181,7 +181,7 @@
       profile = { ...freshProfile(), ...JSON.parse(localStorage.getItem('vectoria-profile-v2') || '{}') };
       if (!rolledNames.has(profile.name)) profile = { ...profile, name: randomName() };
       board = JSON.parse(localStorage.getItem('vectoria-board-v2') || '[]'); completed = JSON.parse(localStorage.getItem('vectoria-completed-v2') || '[]');
-      soundMuted = localStorage.getItem('vectoria-sound-muted') !== 'false'; setMuted(soundMuted);
+    soundMuted = localStorage.getItem('vectoria-sound-muted') === 'true'; setMuted(soundMuted); if (!soundMuted) startAmbient();
     } catch { profile = freshProfile(); }
     const analyticsRequested = new URLSearchParams(window.location.search).get('analytics') === '1';
     shareUrl = configuredShareUrl || `${window.location.origin}${window.location.pathname}`;
@@ -197,32 +197,37 @@
     if (analyticsRequested) { view = 'analytics'; refreshAnalytics(); }
     else if (inviteCode) openPvp(inviteCode);
     const clockTimer = setInterval(() => clock = Date.now(), 1000);
-    const pageHidden = () => { if (idleStartedAt) { totalIdleMs += Date.now() - idleStartedAt; idleStartedAt = 0; } analytics.track('page_hidden', { view, stage: current, activeDurationMs: duration(), totalIdleMs }); analytics.flush(); };
-    let lastRangeBuzz = 0;
+    const pageHidden = () => { if (idleStartedAt) { totalIdleMs += Date.now() - idleStartedAt; idleStartedAt = 0; } stopAmbient(); analytics.track('page_hidden', { view, stage: current, activeDurationMs: duration(), totalIdleMs }); analytics.flush(); };
+    const pageShown = () => { if (!soundMuted) startAmbient(); };
+    let lastRangeBuzz = 0, lastRangeSound = 0;
     const vibrate = pattern => { if ('vibrate' in navigator) navigator.vibrate(pattern); };
     const tactilePress = event => {
       const button = event.target.closest?.('button');
-      if (button && !button.disabled) vibrate(7);
+      if (button && !button.disabled) { vibrate(7); playSound('select'); }
     };
     const tactileInput = event => {
       if (event.target.matches?.('input[type="range"]') && performance.now() - lastRangeBuzz > 65) {
         lastRangeBuzz = performance.now(); vibrate(3);
       }
+      if (event.target.matches?.('input[type="range"]') && performance.now() - lastRangeSound > 110) {
+        lastRangeSound = performance.now(); playSound('select');
+      }
     };
     let idleTimer;
     const activity = event => {
+      if (!soundMuted) startAmbient();
       if (view !== 'game' && view !== 'pvp') return;
       const now = Date.now();
       if (!firstInputTracked && stageStartedAt) { firstInputTracked = true; analytics.track('first_input', { stage: current || 'pvp', inputType: event.type, timeToFirstInputMs: now - stageStartedAt }); }
       if (idleStartedAt) { const idleMs = now - idleStartedAt; totalIdleMs += idleMs; analytics.track('idle_ended', { stage: current || 'pvp', idleDurationMs: idleMs }); idleStartedAt = 0; }
       clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!idleStartedAt && (view === 'game' || view === 'pvp')) { idleStartedAt = Date.now(); analytics.track('idle_started', { stage: current || 'pvp' }); } }, 15_000);
     };
-    window.addEventListener('pagehide', pageHidden);
+    window.addEventListener('pagehide', pageHidden); window.addEventListener('pageshow', pageShown);
     document.addEventListener('pointerdown', activity, { passive: true }); document.addEventListener('keydown', activity, { passive: true });
     document.addEventListener('pointerdown', tactilePress);
     document.addEventListener('input', tactileInput);
     hydrated = true; persist();
-    return () => { clearInterval(clockTimer); clearTimeout(toastTimer); clearTimeout(feedbackTimer); clearTimeout(idleTimer); window.removeEventListener('pagehide', pageHidden); document.removeEventListener('pointerdown', activity); document.removeEventListener('keydown', activity); document.removeEventListener('pointerdown', tactilePress); document.removeEventListener('input', tactileInput); analytics.destroy(); };
+    return () => { clearInterval(clockTimer); clearTimeout(toastTimer); clearTimeout(feedbackTimer); clearTimeout(idleTimer); stopAmbient(); window.removeEventListener('pagehide', pageHidden); window.removeEventListener('pageshow', pageShown); document.removeEventListener('pointerdown', activity); document.removeEventListener('keydown', activity); document.removeEventListener('pointerdown', tactilePress); document.removeEventListener('input', tactileInput); analytics.destroy(); };
   });
 </script>
 
@@ -235,8 +240,8 @@
       <section class="collection-entry" aria-labelledby="collection-title"><div class="collection-card"><span class="eyebrow">WELCOME TO VECTORIA</span><h1 id="collection-title">Make the maths move.</h1><p>Play a short visual adventure. You can optionally let us collect your game responses to help course planners improve how the ideas are introduced.</p><p class="privacy-note">If you choose yes, we store a random visit ID, your responses, timing, hints and a broad device category. We do not ask for your name, school or account. Your choice is optional and you can still play every chapter if you choose no.</p><div class="collection-actions"><button class="primary large" onclick={() => chooseCollection('accepted')}>Play and share responses</button><button class="quiet large" onclick={() => chooseCollection('declined')}>Play without sharing</button></div><small>Collection policy {collectionPolicyVersion}. Please use the project information sheet for the approved retention and access details.</small></div></section>
     {:else if view === 'home'}
       <section class="home home-gateway" aria-label="Vectoria adventure"><div class="hero-wrap hero-full"><HeroScene {completed} onShift={() => open('shift')} onBattle={() => open('battle')} onDuel={() => openPvp()}/></div></section>
-      <section class="home-scoreboard" aria-labelledby="home-board-title"><header><div><span class="eyebrow">SCOREBOARD</span><h2 id="home-board-title">Top runs.</h2></div><div class="name-roll"><small>PLAYING AS</small><b>{profile.name}</b><button class="quiet" onclick={rollName} aria-label="Roll a new player name">Roll ↻</button></div></header><div class="leaderboard"><div class="leaderboard-head"><span>RANK</span><span>PLAYER</span><span>CHAPTER</span><span>SCORE</span></div>{#if homeRanked.length}{#each homeRanked as entry, index}<div class="leaderboard-row" class:podium={index < 3}><span>{index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : index + 1}</span><b>{entry.name}</b><span>{entry.stage.toUpperCase()}</span><strong>{entry.score.toLocaleString()}</strong></div>{/each}{:else}<div class="empty-board"><span>✦</span><b>Complete SHIFT to place the first score.</b></div>{/if}</div></section>
-      {#if qrUrl}<section class="qr-share" aria-labelledby="qr-title"><div><span class="eyebrow">PLAY ON YOUR PHONE</span><h2 id="qr-title">Scan to enter Vectoria.</h2><p>Open your camera and point it at the code.</p></div><img src={qrUrl} width="280" height="280" alt="Owner-supplied Vectoria QR code"/></section>{/if}
+      <section class="home-scoreboard" aria-labelledby="home-board-title"><header><div><h2 id="home-board-title">SCOREBOARD</h2></div><div class="name-roll"><small>PLAYING AS</small><b>{profile.name}</b><button class="quiet" onclick={rollName} aria-label="Roll a new player name">Roll ↻</button></div></header><div class="leaderboard"><div class="leaderboard-head"><span>RANK</span><span>PLAYER</span><span>CHAPTER</span><span>SCORE</span></div>{#if homeRanked.length}{#each homeRanked as entry, index}<div class="leaderboard-row" class:podium={index < 3}><span>{index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : index + 1}</span><b>{entry.name}</b><span>{entry.stage.toUpperCase()}</span><strong>{entry.score.toLocaleString()}</strong></div>{/each}{:else}<div class="empty-board"><span>✦</span><b>Complete SHIFT to place the first score.</b></div>{/if}</div></section>
+      {#if qrUrl}<section class="qr-share" aria-labelledby="qr-title"><div><h2 id="qr-title">SCAN TO PLAY ON MOBILE</h2></div><img src={qrUrl} width="280" height="280" alt="Owner-supplied Vectoria QR code"/></section>{/if}
     {:else if view === 'pvp'}
       <Pvp tag={profile.name} browserId={analytics.browserId} initialCode={pvpCode} track={pvpTrack} onComplete={completePvp} onExit={exitPvp}/>
     {:else if view === 'analytics'}

@@ -1,4 +1,3 @@
-// Pure rules: no DOM, rendering, or network access. Inputs are game-world units.
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const toRadians = degrees => degrees * Math.PI / 180;
 export const add = (...vectors) => vectors.reduce((sum, vector) => ({ x: sum.x + vector.x, y: sum.y + vector.y }), { x: 0, y: 0 });
@@ -48,9 +47,6 @@ export function pointToSegmentDistance(point, start, end) {
   return distance(point, { x: start.x + t * dx, y: start.y + t * dy });
 }
 
-// A BATTLE turn resolves both movements and both projectiles together. The
-// enemy fires at the player's starting position, so moving off that line is
-// the dodge. The player must aim at the enemy's destination, not its origin.
 export function resolveBattleTurn({ player, enemy, playerMove, playerShot, enemyMove, hitRadius = .58, bounds = null }) {
   const playerNext = bounds ? boundPoint(add(player, playerMove), bounds) : add(player, playerMove);
   const enemyNext = bounds ? boundPoint(add(enemy, enemyMove), bounds) : add(enemy, enemyMove);
@@ -68,8 +64,6 @@ export function resolveBattleTurn({ player, enemy, playerMove, playerShot, enemy
 
 export const bearingBetween = (from, to) => Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
 
-// Continuous command model used by the BATTLE test range. Movement resolves
-// first, then the fast player shell is fired from the planned end position.
 export function resolveVectorCommand({ player, enemy, playerMove, enemyMove, bearing, range = 7.5, hitRadius = .55, bounds = null }) {
   const playerNext = bounds ? boundPoint(add(player, playerMove), bounds) : add(player, playerMove);
   const enemyNext = bounds ? boundPoint(add(enemy, enemyMove), bounds) : add(enemy, enemyMove);

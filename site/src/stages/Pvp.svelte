@@ -121,10 +121,10 @@
 </script>
 
 <section class="pvp-shell" aria-labelledby="pvp-title">
-  <header class="pvp-titlebar"><button class="back-link" onclick={leave}>← Chapters</button><div><span class="eyebrow">UNLOCKED · PLAYER VS PLAYER</span><h2 id="pvp-title">Blob Duel</h2><p>Plan in secret. Both turns resolve together.</p></div>{#if match}<div class="pvp-turn"><small>TURN</small><b>{match.turn}</b></div>{/if}</header>
+  <header class="pvp-titlebar"><div><h2 id="pvp-title">Duel With Friends!</h2></div>{#if match}<div class="pvp-turn"><small>TURN</small><b>{match.turn}</b></div>{/if}</header>
 
   {#if phase === 'lobby'}
-    <div class="pvp-lobby"><article><span class="eyebrow">HOST</span><h3>Start a new battle.</h3><p>Create a temporary room, then share its code or link. No account needed.</p><button class="primary large" onclick={createBattle} disabled={busy}>{busy ? 'Creating…' : 'Create battle code'}</button></article><article><span class="eyebrow">JOIN</span><h3>Enter an invite.</h3><p>The code expires if nobody joins within ten minutes.</p><label class="code-entry"><span>INVITE CODE</span><input value={joinCode} oninput={event => joinCode = event.currentTarget.value.toUpperCase()} maxlength="6" placeholder="ABC234" autocomplete="off"/></label><button class="primary" onclick={joinBattle} disabled={busy}>Join battle</button></article></div>
+    <div class="pvp-lobby"><article><span class="eyebrow">HOST</span><h3>Invite a friend to battle</h3><button class="primary large" onclick={createBattle} disabled={busy}>{busy ? 'Creating…' : 'Create battle code'}</button></article><article><span class="eyebrow">JOIN</span><h3>Accept a battle invite</h3><p>The code expires if nobody joins within ten minutes.</p><label class="code-entry"><span>INVITE CODE</span><input value={joinCode} oninput={event => joinCode = event.currentTarget.value.toUpperCase()} maxlength="6" placeholder="ABC234" autocomplete="off"/></label><button class="primary" onclick={joinBattle} disabled={busy}>Join battle</button></article></div>
   {:else if phase === 'room' && match}
     <div class="pvp-waiting"><span class="eyebrow">BATTLE ROOM</span><h3>{match.opponent ? 'Opponent joined.' : 'Waiting for another blob.'}</h3><div class="invite-code">{match.code}</div><p>Share this code or send the invite link. The room starts automatically when the second player joins.</p><div class="actions"><button class="primary" onclick={copyInvite}>{copied ? 'Copied!' : 'Copy invite link'}</button><button class="quiet" onclick={loadMatch}>Check room</button></div></div>
   {:else if match}

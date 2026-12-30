@@ -1,5 +1,3 @@
-// Immutable, reviewable challenge metadata. Bump challenge_version whenever
-// wording, geometry, assistance, tolerance, or rules compatibility changes.
 export const challengeCatalog = [
   { challenge_id: 'shift-1', challenge_version: 3, question_set_id: 'open-house-v1', skill_id: 'rotation-recognition', topic: 'rotation', prompt: 'Recognise the rotation that restores the island.', canonical_answer: { kind: 'rotate', amount: 55 }, tolerance: 20, review_status: 'pending_tp_review', reviewed_by_tp: false, locale: 'en-SG', rules_version: 'vectoria-rules-v2' },
   { challenge_id: 'shift-2', challenge_version: 3, question_set_id: 'open-house-v1', skill_id: 'shear-recognition', topic: 'shearing', prompt: 'Recognise the shear that restores the island.', canonical_answer: { kind: 'shear', amount: -60 }, tolerance: 20, review_status: 'pending_tp_review', reviewed_by_tp: false, locale: 'en-SG', rules_version: 'vectoria-rules-v2' },

@@ -82,8 +82,6 @@
   function firstBlobTerrainCollision(){
     const startY=combinedY(challenge.startX),groundY=terrainY(challenge.startX);
     if(startY>groundY+10)return{ok:false,index:0,obstacle:challenge.obstacles[0],reason:'start-terrain',collisionX:challenge.startX,collisionY:groundY};
-    // The blob launches from the wave endpoint. Ignore tiny endpoint/tangent
-    // mismatches during the first 24 px, then apply ordinary collision.
     for(let x=challenge.startX+24;x<=challenge.finishX;x+=2){
       if(combinedY(x)>terrainY(x)+8){
         const index=challenge.obstacles.reduce((best,slot,next)=>{

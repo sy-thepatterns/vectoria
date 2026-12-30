@@ -1,5 +1,3 @@
-// Schools can edit challenge content here without changing rendering or scoring code.
-// All targets are generated from reachable settings. Keep a new id/version for rule changes.
 export const stages = [
   { id: 'shift', title: 'SHIFT', subtitle: 'Repair the Crooked Map so the blob can reach its first stop.' },
   { id: 'battle', title: 'BATTLE', subtitle: 'Oh no! Our blob is in trouble!' },
@@ -15,8 +13,8 @@ export const shiftLevels = [
     operations: [{ kind: 'shear', amount: -60 }],
   },
   {
-    id: 'shift-3', version: 4, difficulty: 'Two-step build', revealKind: true, tolerance: 22,
-    operations: [{ kind: 'rotate', amount: 40 }, { kind: 'move', amount: 50 }],
+    id: 'shift-3', version: 4, difficulty: 'Two-step build', revealKind: false, tolerance: 22,
+    operations: [{ kind: 'shear', amount: 40 }, { kind: 'move', amount: 50 }],
   },
 ];
 

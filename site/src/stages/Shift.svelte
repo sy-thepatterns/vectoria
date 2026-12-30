@@ -30,7 +30,7 @@
   function buzz(pattern = 6) { if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pattern); }
 
   function freshSteps() {
-    return target.operations.map((_, index) => ({ kind: index ? 'move' : 'rotate', amount: 0 }));
+    return target.operations.map((_, index) => ({ kind: index ? 'move' : level === 2 ? 'shear' : 'rotate', amount: 0 }));
   }
 
   function draw() {
@@ -97,7 +97,7 @@
         reward({ points: 55, label: 'Map repaired' });
         level++;
         resetLevel();
-        feedback('The paper path lines up! The next fold needs another kind of repair.', 'success');
+        feedback('The map is fixed! The next map might need a different kind of movement.', 'success');
       } else {
         complete({ score: Math.max(450, 1800 - attempts * 70) });
         battleReady = true;
@@ -107,7 +107,7 @@
       return;
     }
     const incorrect = steps.findIndex((item, index) => item.kind !== target.operations[index].kind);
-    if (incorrect >= 0) feedback(`Step ${incorrect + 1} uses a different kind of change. Compare the whole grid.`);
+    if (incorrect >= 0) feedback('Look at the grid again, it might need a different movement!');
     else feedback('The cards are right. Tune the highlighted slider until the land meets the gold outline.');
   }
 
@@ -118,9 +118,9 @@
     const current = steps[Math.max(0, unresolved)];
     hintExposed = true;
     track('shift_hint_used', { level: target.id, challengeVersion: target.version, levelIndex: level + 1, activeStep: Math.max(0, unresolved) + 1, attempt: attempts });
-    if (current.kind !== operation.kind) feedback(`Step ${Math.max(0, unresolved) + 1}: choose ${labels[operation.kind]}.`);
-    else if (Math.abs(Number(current.amount) - operation.amount) <= target.tolerance) feedback('That step is lined up. Submit the map.');
-    else feedback(`Step ${Math.max(0, unresolved) + 1}: move the strength ${Number(current.amount) < operation.amount ? 'right' : 'left'} toward ${operation.amount}.`);
+    if (current.kind !== operation.kind) feedback('The movement is correct but not precise enough! Adjust the slider!');
+    else if (Math.abs(Number(current.amount) - operation.amount) <= target.tolerance) feedback('We’re all good! Lets submit!');
+    else feedback('The movement is correct but not precise enough! Adjust the slider!');
   }
 
   $effect(() => { steps; level; draw(); });
@@ -130,8 +130,8 @@
 <div class="game-grid">
   <div class="viewport shift-viewport" class:map-aligned={aligned} class:map-close={!aligned && alignment > .72}><svg bind:this={svg} role="img" aria-label="The Crooked Map with a transforming paper island, blob, route, and destination flag"></svg><div class="alignment-chip" class:ready={aligned} aria-live="polite"><i style={`--alignment:${Math.round(alignment * 100)}%`}></i><b>{alignmentLabel}</b></div><button class="quiet map-reset" onclick={resetLevel}>Reset preview</button></div>
   <div class="control-panel">
-    <div class="shift-stage-head"><span>STAGE {level + 1}/{shiftLevels.length}</span><h3>{target.operations.length > 1 ? 'Repair the map with two changes.' : level === 0 ? 'Unfold the first island.' : 'Repair the crooked map.'}</h3></div>
-    <p>The blob's paper map has slipped out of shape. {target.revealKind ? `Try the ${labels[target.operations[0].kind]} card, then tune its amount.` : target.operations.length > 1 ? 'Use two ordered changes to line it up with the gold destination.' : 'Which card makes the island agree with the gold destination?'}</p>
+    <div class="shift-stage-head"><span>STAGE {level + 1}/{shiftLevels.length}</span><h3>{target.operations.length > 1 ? 'Repair the map with two changes.' : level === 0 ? 'Fix the map' : 'Repair the crooked map.'}</h3></div>
+    <p>{target.revealKind ? `Try the ${labels[target.operations[0].kind]} card, then tune its amount.` : target.operations.length > 1 ? 'Use two ordered changes to line it up with the gold destination.' : 'The blob\'s paper map has slipped out of shape. Which card shifts the island into proper position?'}</p>
 
     {#if target.operations.length > 1}
       <div class="step-tabs" role="tablist" aria-label="Transformation order">

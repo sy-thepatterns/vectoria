@@ -1,5 +1,3 @@
-// Runtime Fourier illustration for Vectoria.
-// Artwork is stored as small point/colour records, never exported SVG markup.
 export const TAU = Math.PI * 2;
 
 export function resample(points, count = 64, closed = true) {

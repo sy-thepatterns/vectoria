@@ -130,8 +130,8 @@
   }
 
   function aimAt(point) { bearing = Math.round(wrap(bearingBetween(playerNext, point))); }
-  function aimAtEnemy() { aimAt(enemy); feedback('Aimed at the blob now. It may move before the shell arrives.'); }
-  function aimAtPrediction() { aimAt(enemyNext); feedback('Gold line now leads the coral destination.', 'success'); }
+  function aimAtEnemy() { aimAt(enemy); feedback('We’re aimed at the enemy but they might dodge.'); }
+  function aimAtPrediction() { aimAt(enemyNext); }
   function aimFromDial(event) {
     if (resolving || runOver) return;
     const box = event.currentTarget.getBoundingClientRect(), x = event.clientX - box.left - box.width / 2, y = event.clientY - box.top - box.height / 2;
@@ -179,7 +179,7 @@
       reward({ points: tutorialScore, label: 'First duel complete' });
       track('battle_tutorial_completed', { turns: 1, playerHP: nextPlayerHP, playerHit: result.playerHit, enemyHit: result.enemyHit });
       complete({ score: tutorialScore }); mode = 'choice';
-      feedback('You are ready. Choose your next battle.', 'success');
+      feedback('You are ready for your next opponent.', 'success');
     }, 720);
   }
 
@@ -208,20 +208,20 @@
     if (points) { score += points; reward({ points, combo: nextCombo, label: result.playerHit && !enemyHit ? `Clean turn · ${nextCombo}×` : result.playerHit ? 'Target hit' : 'Projectile dodged' }); }
     combo = nextCombo; bestRunCombo = Math.max(bestRunCombo, nextCombo); lastTurn = { ...result, enemyHit }; player = result.playerNext; enemy = result.enemyNext; heading = wrap(heading + Number(steer)); enemyHP = nextEnemyHP; playerHP = nextPlayerHP; torpedoes = nextProjectiles; turn += 1; resolving = false;
     if (nextEnemyHP <= 0) nextEncounter(nextPlayerHP);
-    else if (nextPlayerHP <= 0) endRun('Your blob was knocked out. The run is on the local board.', 'knockout');
-    else feedback(result.playerHit && !enemyHit ? `Clean turn—combo ${nextCombo}×.` : result.playerHit ? 'Hit and trade. Tune the movement vector next.' : enemyHit ? 'Incoming hit. Change turn or thrust to leave the red path.' : 'Both missed. Tap the coral destination to lead your next shot.');
+    else if (nextPlayerHP <= 0) endRun(`You’ve been knocked out! Your run ends here at ${score} points.`, 'knockout');
+    else feedback(result.playerHit && !enemyHit ? `Combo ${nextCombo}x` : result.playerHit ? 'You might want to dodge' : enemyHit ? 'They’re aiming straight at us! Dodge!' : 'Both blobs missed!');
   }
 
   function enterSandbox() {
     beginFreePlayRun();
     mode = 'sandbox'; encounter = 1; turn = 0; player = { x: 2, y: 4 }; enemy = { x: 8.7, y: 4.8 }; heading = 0; steer = 0; speed = 1.5; bearing = 0; playerHP = 100; enemyHP = battleLevels[1].hp; torpedoes = []; lastTurn = null; combo = 0; bestRunCombo = 0; score = 0;
     track('battle_run_started', { source: 'choice', encounter: 1 });
-    feedback('Boss battle started. Turn, set magnitude, and aim.', 'success');
+    feedback('The boss is here!', 'success');
   }
 
   function nextEncounter(health) {
     track('battle_encounter_completed', { encounter, turns: turn, health, score, combo, bestRunCombo });
-    const bonus = 150 + encounter * 25; score += bonus; reward({ points: bonus, combo, label: `${foe.name} cleared` }); encounter += 1; turn = 0; playerHP = Math.min(100, health + 14); enemy = { x: player.x < 6 ? 9.4 : 2.6, y: 1.8 + (encounter * 1.7) % 4.8 }; enemyHP = battleLevels[1 + ((encounter - 1) % (battleLevels.length - 1))].hp + Math.min(36, encounter * 4); lastTurn = null; feedback(`New blob entered. Repaired 14 HP. Run combo: ${combo}×.`, 'success');
+    const bonus = 150 + encounter * 25; score += bonus; reward({ points: bonus, combo, label: `${foe.name} cleared` }); encounter += 1; turn = 0; playerHP = Math.min(100, health + 14); enemy = { x: player.x < 6 ? 9.4 : 2.6, y: 1.8 + (encounter * 1.7) % 4.8 }; enemyHP = battleLevels[1 + ((encounter - 1) % (battleLevels.length - 1))].hp + Math.min(36, encounter * 4); lastTurn = null; feedback(`Another blob has arrived, you’ve been healed 14HP. You have ${score} points so far.`, 'success');
   }
   function endRun(text, reason = 'banked') { runOver = true; feedback(text); if (!recorded) { recorded = true; track('battle_run_ended', { reason, encounter, turns: turn, score, bestRunCombo, health: playerHP }); completeFreePlay({ score: Math.max(1, score), combo: bestRunCombo }); } }
   function restartSandbox() { beginFreePlayRun(); track('battle_run_started', { source: 'restart', encounter: 1 }); resetRunScore(); mode = 'sandbox'; encounter = 1; turn = 0; player = { x: 2, y: 4 }; enemy = { x: 8.7, y: 4.8 }; heading = 0; steer = 0; speed = 1.5; bearing = 0; playerHP = 100; enemyHP = battleLevels[1].hp; torpedoes = []; lastTurn = null; combo = 0; bestRunCombo = 0; score = 0; resolving = false; runOver = false; recorded = false; feedback('New sandbox run.'); }
@@ -245,7 +245,7 @@
   {#if mode === 'tutorial'}
     <div class="game-grid tutorial-battle-grid">
       <div class="viewport battle-viewport" class:target-locked={projectedHit}><svg bind:this={svg} preserveAspectRatio={mobileArena ? 'xMidYMid slice' : 'xMidYMid meet'} role="img" aria-label="Guided card-based vector duel"></svg><div class="battle-legend"><b>━━ your shot</b><span>┄┄ blob shot</span><i>┄ blob move</i></div></div>
-      <div class="control-panel tutorial-vector-panel"><span class="eyebrow">STEP 1 · PICK YOUR MOVE</span><h3>Dodge &amp; Attack!</h3><fieldset><legend><b>1</b> Your movement</legend><div class="vector-cards move-cards">{#each tutorialMoves as option,index}<button class:active={selectedMove===index} aria-label={`Movement ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectMove(index)} disabled={resolving}><span>{option.label}</span><b>{index===0?'• STAY':vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><fieldset><legend><b>2</b> Your projectile</legend><div class="vector-cards shot-cards">{#each tutorialShots as option,index}<button class:active={selectedShot===index} aria-label={`Projectile ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectShot(index)} disabled={resolving}><span>{option.label}</span><b>{vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><div class="turn-readout" aria-live="polite"><span><i class="orange"></i> Blob move <b>{vectorLabel(enemyMove)}</b></span><span><i class="red"></i> Blob shot <b>aimed at where you are now</b></span></div><div class="actions stage-actions"><button class="quiet hint-icon" onclick={tutorialHint} disabled={resolving} aria-label="Hint" title="Hint">💡</button><button class="primary" onclick={resolveTurn} disabled={resolving}>{resolving?'Resolving…':'Resolve turn ↗'}</button></div></div>
+      <div class="control-panel tutorial-vector-panel"><span class="eyebrow">STEP 1 · PICK YOUR MOVE</span><h3>Dodge &amp; Attack!</h3><fieldset><legend><b>1</b> Your movement</legend><div class="vector-cards move-cards">{#each tutorialMoves as option,index}<button class:active={selectedMove===index} aria-label={`Movement ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectMove(index)} disabled={resolving}><span>{option.label}</span><b>{index===0?'• STAY':vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><fieldset><legend><b>2</b> Your projectile</legend><div class="vector-cards shot-cards">{#each tutorialShots as option,index}<button class:active={selectedShot===index} aria-label={`Projectile ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectShot(index)} disabled={resolving}><span>{option.label}</span><b>{vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><div class="actions stage-actions"><button class="quiet hint-icon" onclick={tutorialHint} disabled={resolving} aria-label="Hint" title="Hint">💡</button><button class="primary" onclick={resolveTurn} disabled={resolving}>{resolving?'Resolving…':'Resolve turn ↗'}</button></div></div>
     </div>
   {:else if mode === 'choice'}
     <section class="battle-choice" aria-labelledby="battle-choice-title"><span class="battle-choice-icon">✦</span><h3 id="battle-choice-title">You’re ready.</h3><div><button class="primary" onclick={() => onPvp()}>Battle against your friends</button><button class="quiet" onclick={enterSandbox}>Fight the boss</button></div></section>
@@ -255,6 +255,6 @@
       <section class="command-pane"><header><b>01 / MOVEMENT</b><span>Your blob</span></header><div class="movement-dial-layout"><button class="aim-dial turn-dial" class:dragging={steerDragging} onpointerdown={startSteer} onpointermove={moveSteer} onpointerup={endSteer} onpointercancel={endSteer} aria-label="Set turn angle"><i></i><span class="dial-line" style={`transform:rotate(${-Number(steer)}deg)`}></span><strong>{Number(steer)>0?'+':''}{steer}°</strong><small>TURN</small></button><label><span>Magnitude</span><output>{Number(speed).toFixed(1)}</output><input aria-label="Movement magnitude" type="range" min="0" max="2.6" step=".1" bind:value={speed} disabled={resolving||runOver}/></label></div><div class="mini-readouts"><span><b>{Math.round(heading)}°</b>heading</span><span><b>{vectorText(playerMove)}</b>move</span><span><b>{Math.round(wrap(heading+Number(steer)))}°</b>end heading</span></div></section>
       <section class="command-pane projectile-pane" class:target-locked={projectedHit}><header><b>02 / PROJECTILE</b><span>{projectedHit ? 'Target lined up!' : 'Independent aim'}</span></header><div class="aim-layout projectile-aim"><button class="aim-dial" class:dragging={aimDragging} onpointerdown={startAim} onpointermove={moveAim} onpointerup={endAim} onpointercancel={endAim} aria-label="Set projectile bearing"><i></i><span class="dial-line" style={`transform:rotate(${-Number(bearing)}deg)`}></span><strong>{Math.round(bearing)}°</strong><small>N</small></button><div class="aim-actions"><button onclick={aimAtEnemy}>Aim at blob</button><button class="lead-button" onclick={aimAtPrediction}>Lead target</button></div></div></section>
     </div></div>
-    <div class="command-bar"><div><b>{runOver?'RUN RECORDED':resolving?'TURN IN MOTION':`TURN ${String(turn+1).padStart(2,'0')} · READY`}</b><span>Movement resolves before projectiles</span></div><div class="command-buttons">{#if runOver}<button class="primary" onclick={restartSandbox}>New run ↻</button>{:else}<button class="commit-test" onclick={resolveTurn} disabled={resolving}>{resolving?'RUNNING…':'EXECUTE TURN ↗'}</button><button class="quiet" onclick={()=>endRun('Run banked. Score added to the local board.')}>Bank score</button>{/if}</div></div>
+    <div class="command-bar"><div><b>{runOver?'RUN RECORDED':resolving?'TURN IN MOTION':`TURN ${String(turn+1).padStart(2,'0')} · READY`}</b><span>Movement resolves before projectiles</span></div><div class="command-buttons">{#if runOver}<button class="primary" onclick={restartSandbox}>New run ↻</button>{:else}<button class="commit-test" onclick={resolveTurn} disabled={resolving}>{resolving?'RUNNING…':'EXECUTE TURN ↗'}</button><button class="quiet" onclick={()=>endRun('Your score has been added to the leaderboard!')}>Bank score</button>{/if}</div></div>
   {/if}
 </div>

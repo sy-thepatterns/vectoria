@@ -13,7 +13,7 @@ function loadDotEnv() {
       const match = line.match(/^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
       if (match && process.env[match[1]] === undefined) process.env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2');
     }
-  } catch { /* Environment variables may be supplied by the host instead. */ }
+  } catch {}
 }
 loadDotEnv();
 
@@ -155,8 +155,6 @@ function analyticsSummary(events, filters = {}) {
     technical: { apiErrors, totalIdleMs, averageFirstInputMs: firstInputCount ? Math.round(firstInputTotalMs / firstInputCount) : 0, averagePvpTurnLatencyMs: pvpLatencyCount ? Math.round(pvpLatencyTotalMs / pvpLatencyCount) : 0, averagePvpWaitMs: pvpWaitCount ? Math.round(pvpWaitTotalMs / pvpWaitCount) : 0, disconnects, reconnects } };
 }
 
-// P0 integrity summary: run lifecycle records are the denominator. Legacy
-// stage events are only used when no run IDs exist in the supplied data.
 function runAwareAnalyticsSummary(events, filters = {}) {
   const runs = new Map();
   for (const event of events) {
