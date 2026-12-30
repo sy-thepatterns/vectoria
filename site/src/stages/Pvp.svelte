@@ -17,6 +17,9 @@
   const moveBearing = $derived(wrap(heading + Number(steer) / 2));
   const playerNext = $derived({ x: clamp(position.x + Math.cos(moveBearing * Math.PI / 180) * Number(thrust), .7, 11.3), y: clamp(position.y + Math.sin(moveBearing * Math.PI / 180) * Number(thrust), .7, 7.3) });
   const shotEnd = $derived({ x: playerNext.x + Math.cos(Number(bearing) * Math.PI / 180) * 7.5, y: playerNext.y + Math.sin(Number(bearing) * Math.PI / 180) * 7.5 });
+  const liveAimBearing = $derived(match?.opponent ? wrap(bearingBetween(playerNext, match.opponent.position)) : 0);
+  const liveAimError = $derived(angleDifference(Number(bearing), liveAimBearing));
+  const liveAimMessage = $derived(Math.abs(liveAimError) <= 10 ? 'ON TARGET' : `${Math.abs(Math.round(liveAimError))}° ${liveAimError > 0 ? 'LEFT' : 'RIGHT'}`);
   const sx = value => value / 12 * 760, sy = value => (8 - value) / 8 * 480;
 
   function aimFromDial(event) {
@@ -165,5 +168,6 @@
   {/if}
   {#if resolutionPhase !== 'ready'}<div class="pvp-resolution" role="status" aria-live="polite"><b>{resolutionPhase === 'moving' ? 'MOVE!' : 'FIRE!'}</b><span>{resolutionPhase === 'moving' ? 'Both blobs are moving…' : 'Watch the projectiles land…'}</span></div>{/if}
   {#if match?.status === 'active' && !match.youLocked && match.opponent}<div class="pvp-prediction-hint"><span class="prediction-ring">◎</span><b>AIM ZONE</b><small>Track the opponent’s current position</small></div>{/if}
+  {#if match?.status === 'active' && !match.youLocked && match.opponent}<div class="pvp-live-aim" role="status" aria-live="polite"><span>LIVE AIM</span><b>{Math.round(liveAimBearing)}°</b><strong>{liveAimMessage}</strong><small>Use the opponent’s current position as your target, then lead the shot if they start moving.</small></div>{/if}
   {#if error}<p class="pvp-error" role="alert">{error}</p>{/if}
 </section>

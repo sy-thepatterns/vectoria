@@ -440,6 +440,8 @@ footer { border-top: 3px solid #d8f1d9; padding: 23px 0 29px; display: flex; jus
 .pvp-prediction-hint { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:10px; width:max-content; margin:10px auto 0; padding:8px 13px; border:2px solid var(--ink); border-radius:14px; background:#fff2b1; box-shadow:3px 3px 0 var(--ink); }
 .prediction-ring { grid-row:span 2; display:grid; place-items:center; width:44px; height:44px; border:4px dashed var(--coral); border-radius:50%; color:var(--coral); font-size:27px; animation:target-pulse .65s ease-in-out infinite alternate; }
 .pvp-prediction-hint b { color:#8f3654; font-size:11px; letter-spacing:.08em; }.pvp-prediction-hint small { color:#665974; font-size:10px; }
+.pvp-live-aim { display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:7px 10px; max-width:560px; margin:10px auto 0; padding:10px 13px; border:2px solid var(--ink); border-radius:12px; background:#e1f8f0; box-shadow:3px 3px 0 var(--ink); }
+.pvp-live-aim>span { color:#8f3654; font-size:9px; font-weight:900; letter-spacing:.1em; }.pvp-live-aim>b { color:#9d2f4b; font-size:22px; }.pvp-live-aim>strong { color:#187d70; font-size:12px; }.pvp-live-aim>small { grid-column:1/-1; color:#665974; font-size:10px; }
 .pvp-board-head,.pvp-board-row{grid-template-columns:60px 1fr 100px 110px}.pvp-board-row strong{text-align:center}
 .pvp-finished-actions { display:flex; gap:8px; align-items:center; justify-content:center; }
 @media (max-width:920px) {
