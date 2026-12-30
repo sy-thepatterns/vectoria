@@ -7,6 +7,7 @@
   let phase = $state('lobby'), joinCode = $state(''), credentials = $state(null), match = $state(null);
   let steer = $state(0), thrust = $state(1.5), bearing = $state(0), busy = $state(false), error = $state(''), copied = $state(false), resultRecorded = $state(false), online = $state(true);
   let aimDragging = $state(false), steerDragging = $state(false);
+  let aimDial, steerDial;
   let resolutionPhase = $state('ready'), resolutionTimer;
   let pollTimer, previewTimer, pollDelay = 1400, pollInFlight = false, matchCreatedAt = 0, turnLockedAt = 0, offlineAt = 0;
 
@@ -27,23 +28,23 @@
 
   function aimFromDial(event) {
     if (busy || match?.youLocked || match?.status !== 'active') return;
-    const box = event.currentTarget.getBoundingClientRect();
+    const box = (aimDial || event.currentTarget).getBoundingClientRect();
     bearing = Math.round(wrap(Math.atan2(-(event.clientY - box.top - box.height / 2), event.clientX - box.left - box.width / 2) * 180 / Math.PI));
   }
 
   function steerFromDial(event) {
     if (busy || match?.youLocked || match?.status !== 'active') return;
-    const box = event.currentTarget.getBoundingClientRect();
+    const box = (steerDial || event.currentTarget).getBoundingClientRect();
     const angle = Math.atan2(-(event.clientY - box.top - box.height / 2), event.clientX - box.left - box.width / 2) * 180 / Math.PI;
     steer = Math.round(clamp(angle - heading, -70, 70));
   }
 
-  function startAim(event) { aimDragging = true; event.currentTarget.setPointerCapture?.(event.pointerId); aimFromDial(event); }
+  function startAim(event) { aimDial = event.currentTarget; aimDragging = true; aimDial.setPointerCapture?.(event.pointerId); window.addEventListener('pointermove', moveAim); window.addEventListener('pointerup', endAim, { once: true }); aimFromDial(event); }
   function moveAim(event) { if (aimDragging) aimFromDial(event); }
-  function endAim() { aimDragging = false; }
-  function startSteer(event) { steerDragging = true; event.currentTarget.setPointerCapture?.(event.pointerId); steerFromDial(event); }
+  function endAim() { aimDragging = false; aimDial = null; window.removeEventListener('pointermove', moveAim); }
+  function startSteer(event) { steerDial = event.currentTarget; steerDragging = true; steerDial.setPointerCapture?.(event.pointerId); window.addEventListener('pointermove', moveSteer); window.addEventListener('pointerup', endSteer, { once: true }); steerFromDial(event); }
   function moveSteer(event) { if (steerDragging) steerFromDial(event); }
-  function endSteer() { steerDragging = false; }
+  function endSteer() { steerDragging = false; steerDial = null; window.removeEventListener('pointermove', moveSteer); }
 
   function schedulePreview() {
     clearTimeout(previewTimer);
@@ -68,6 +69,13 @@
   $effect(() => {
     steer; thrust; phase; match?.status; match?.youLocked;
     if (phase === 'battle' && match?.status === 'active' && !match.youLocked) schedulePreview();
+  });
+
+  $effect(() => {
+    heading; steer;
+    const dial = document.querySelector('.pvp-shell .turn-dial');
+    dial?.style.setProperty('--heading', `${Number(heading)}deg`);
+    dial?.querySelector('.dial-line')?.style.setProperty('transform', `rotate(${-Number(heading) - Number(steer)}deg)`);
   });
 
   async function request(path, options = {}) {
@@ -173,7 +181,7 @@
     const onVisible = () => document.visibilityState === 'visible' && loadMatch();
     window.addEventListener('online', onOnline); window.addEventListener('offline', onOffline); document.addEventListener('visibilitychange', onVisible);
     schedulePoll(900);
-    return () => { clearTimeout(pollTimer); clearTimeout(previewTimer); clearTimeout(resolutionTimer); window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { clearTimeout(pollTimer); clearTimeout(previewTimer); clearTimeout(resolutionTimer); window.removeEventListener('pointermove', moveAim); window.removeEventListener('pointermove', moveSteer); window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onVisible); };
   });
 </script>
 
