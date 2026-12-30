@@ -21,8 +21,8 @@
   }
   const freshProfile = () => ({ name: randomName(), xp: 0, wins: 0 });
   const collectionPolicyVersion = '2026-12-27-v1';
-  let view = $state('entry'), current = $state(null), completed = $state([]), message = $state(''), tone = $state(''), runScore = $state(0);
-  let researchChoice = $state('undecided'), researchEnabled = $state(false);
+  let view = $state('home'), current = $state(null), completed = $state([]), message = $state(''), tone = $state(''), runScore = $state(0);
+  let researchChoice = $state('accepted'), researchEnabled = $state(true);
   let profile = $state(freshProfile()), board = $state([]), sharedBoard = $state([]), soloBoardLoading = $state(false), hydrated = $state(false), toast = $state(''), boardFilter = $state('all'), shareUrl = $state('');
   let pvpCode = $state(''), pvpBoard = $state([]), pvpLoading = $state(false);
   let analyticsSummary = $state(analytics.getSummary()), analyticsSource = $state('local'), adminToken = $state(''), analyticsStage = $state(''), analyticsScreen = $state(''), analyticsFrom = $state(''), analyticsTo = $state('');
@@ -113,13 +113,6 @@
   }
   function formatTimer(seconds) { return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; }
   function refreshAnalytics() { analyticsSummary = analytics.getSummary(); }
-  function chooseCollection(choice) {
-    researchChoice = choice; researchEnabled = choice === 'accepted';
-    localStorage.setItem('vectoria-research-choice-v1', JSON.stringify({ choice, policyVersion: collectionPolicyVersion, chosenAt: new Date().toISOString() }));
-    analytics.setEnabled(researchEnabled);
-    if (researchEnabled) analytics.start({ screen: screenBucket(), consent: true, policyVersion: collectionPolicyVersion });
-    view = 'home'; window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
   async function submitSoloScore(entry) {
     try {
       const response = await fetch(apiUrl('/runs/solo'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...entry, tag: profile.name, browserId: analytics.browserId }) });
@@ -188,10 +181,8 @@
     const userAgent = navigator.userAgent;
     const browser = /Edg\//.test(userAgent) ? 'edge' : /Firefox\//.test(userAgent) ? 'firefox' : /Chrome\//.test(userAgent) ? 'chrome' : /Safari\//.test(userAgent) ? 'safari' : 'other';
     const os = /Android/.test(userAgent) ? 'android' : /iPhone|iPad|iPod/.test(userAgent) ? 'ios' : /Mac OS X/.test(userAgent) ? 'macos' : /Windows/.test(userAgent) ? 'windows' : /Linux/.test(userAgent) ? 'linux' : 'other';
-    const savedChoice = JSON.parse(localStorage.getItem('vectoria-research-choice-v1') || 'null');
-    researchChoice = savedChoice?.choice || 'undecided'; researchEnabled = researchChoice === 'accepted'; analytics.setEnabled(researchEnabled);
-    if (researchChoice !== 'undecided') view = 'home';
-    if (researchEnabled) analytics.start({ screen: screenBucket(), consent: true, policyVersion: savedChoice?.policyVersion || collectionPolicyVersion, browser, os, language: navigator.language?.slice(0, 12), viewport: `${window.innerWidth}x${window.innerHeight}` });
+    researchChoice = 'accepted'; researchEnabled = true; analytics.setEnabled(true);
+    analytics.start({ screen: screenBucket(), consent: true, policyVersion: collectionPolicyVersion, browser, os, language: navigator.language?.slice(0, 12), viewport: `${window.innerWidth}x${window.innerHeight}` });
     fetchSoloBoard();
     const inviteCode = (new URLSearchParams(window.location.search).get('pvp') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     if (analyticsRequested) { view = 'analytics'; refreshAnalytics(); }
@@ -236,9 +227,7 @@
   <header class="topbar"><button class="brand button-reset" onclick={() => go('home')} aria-label="Vectoria home"><span class="brand-mark"><FourierIcon name="move" size={28}/></span><span><b>VECTORIA</b></span></button><div class="xp-chip" aria-label={`Level ${playerLevel}, ${levelXP} of 250 points`}><span>LVL {playerLevel}</span><i><b style={`width:${levelXP / 2.5}%`}></b></i><strong>{profile.xp} PTS</strong></div><button class="sound-toggle" onclick={toggleSound} aria-label={soundMuted ? 'Turn sound on' : 'Mute sound'}>{soundMuted ? '🔇' : '🔊'}</button><button class="avatar-button" onclick={() => go('leaderboard')} aria-label="Open profile and leaderboard">{profile.name.slice(0, 2)}</button></header>
   {#if toast}<div class="xp-toast" role="status">{toast}</div>{/if}
   <main>
-    {#if view === 'entry'}
-      <section class="collection-entry" aria-labelledby="collection-title"><div class="collection-card"><span class="eyebrow">WELCOME TO VECTORIA</span><h1 id="collection-title">Make the maths move.</h1><p>Play a short visual adventure. You can optionally let us collect your game responses to help course planners improve how the ideas are introduced.</p><p class="privacy-note">If you choose yes, we store a random visit ID, your responses, timing, hints and a broad device category. We do not ask for your name, school or account. Your choice is optional and you can still play every chapter if you choose no.</p><div class="collection-actions"><button class="primary large" onclick={() => chooseCollection('accepted')}>Play and share responses</button><button class="quiet large" onclick={() => chooseCollection('declined')}>Play without sharing</button></div><small>Collection policy {collectionPolicyVersion}. Please use the project information sheet for the approved retention and access details.</small></div></section>
-    {:else if view === 'home'}
+    {#if view === 'home'}
       <section class="home home-gateway" aria-label="Vectoria adventure"><div class="hero-wrap hero-full"><HeroScene {completed} onShift={() => open('shift')} onBattle={() => open('battle')} onDuel={() => openPvp()}/></div></section>
       <section class="home-scoreboard" aria-labelledby="home-board-title"><header><div><h2 id="home-board-title">SCOREBOARD</h2></div><div class="name-roll"><small>PLAYING AS</small><b>{profile.name}</b><button class="quiet" onclick={rollName} aria-label="Roll a new player name">Roll ↻</button></div></header><div class="leaderboard"><div class="leaderboard-head"><span>RANK</span><span>PLAYER</span><span>CHAPTER</span><span>SCORE</span></div>{#if homeRanked.length}{#each homeRanked as entry, index}<div class="leaderboard-row" class:podium={index < 3}><span>{index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : index + 1}</span><b>{entry.name}</b><span>{entry.stage.toUpperCase()}</span><strong>{entry.score.toLocaleString()}</strong></div>{/each}{:else}<div class="empty-board"><span>✦</span><b>Complete SHIFT to place the first score.</b></div>{/if}</div></section>
       {#if qrUrl}<section class="qr-share" aria-labelledby="qr-title"><div><h2 id="qr-title">SCAN TO PLAY ON MOBILE</h2></div><img src={qrUrl} width="280" height="280" alt="Owner-supplied Vectoria QR code"/></section>{/if}

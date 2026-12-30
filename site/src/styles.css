@@ -424,15 +424,6 @@ footer { border-top: 3px solid #d8f1d9; padding: 23px 0 29px; display: flex; jus
 .pvp-layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(330px,.7fr); gap:20px; }.pvp-board{height:610px}.pvp-controls{display:grid;align-content:start;gap:11px}.pvp-bearing{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:11px;border:2px solid var(--ink);background:#e8e2ff}.pvp-bearing b{font-size:25px}.pvp-bearing span{color:#655974;font-size:10px}.pvp-controls>.commit-test{min-height:60px}.pvp-error{margin:16px 0;padding:12px;border:2px solid var(--ink);background:#ffb08c;box-shadow:3px 3px 0 var(--ink);font-weight:800}
 .pvp-board-head,.pvp-board-row{grid-template-columns:60px 1fr 100px 110px}.pvp-board-row strong{text-align:center}
 .pvp-finished-actions { display:flex; gap:8px; align-items:center; justify-content:center; }
-.collection-entry { min-height:calc(100dvh - 100px); display:grid; place-items:center; padding:clamp(24px,8vw,84px) 0; }
-.collection-card { width:min(680px,100%); padding:clamp(24px,5vw,52px); border:var(--border); border-radius:24px; background:var(--paper); box-shadow:10px 10px 0 var(--ink); }
-.collection-card h1 { margin:10px 0 14px; font-size:clamp(38px,8vw,70px); line-height:.95; }
-.collection-card p { max-width:58ch; font-size:clamp(15px,2.2vw,19px); line-height:1.45; }
-.collection-card .privacy-note { margin-top:16px; padding:14px; border:2px dashed var(--violet); background:#eeeaff; font-size:14px; }
-.collection-card small { display:block; margin-top:18px; color:#665974; line-height:1.4; }
-.collection-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
-@media (max-width:600px) { .collection-entry { min-height:calc(100dvh - 82px); align-items:start; padding-top:28px; }.collection-card { box-shadow:5px 5px 0 var(--ink); }.collection-actions { flex-direction:column; }.collection-actions button { width:100%; } }
-
 @media (max-width:920px) {
   .home-copy { padding:32px; }
   .mission-grid { grid-template-columns:1fr; }
