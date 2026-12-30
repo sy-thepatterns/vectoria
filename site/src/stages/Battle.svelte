@@ -17,7 +17,8 @@
   let playerHP = $state(100), enemyHP = $state(60);
   let combo = $state(0), bestRunCombo = $state(0), score = $state(0);
   let resolving = $state(false), runOver = $state(false), recorded = $state(false), showPlans = $state(true);
-  let torpedoes = $state([]), lastTurn = $state(null), timer;
+  let torpedoes = $state([]), lastTurn = $state(null), timer, animationTimer;
+  let resolutionPhase = $state('ready');
   let aimDragging = $state(false), steerDragging = $state(false);
   let mobileArena = $state(false);
 
@@ -111,7 +112,9 @@
       arrow(plans, enemy, enemyNext, '#f36b4a', 'move-enemy', '6 5', 3, 'BLOB MOVE');
       const threatEnd = mode === 'tutorial' ? player : add(enemyNext, polar(bearingBetween(enemyNext, player), 8));
       arrow(plans, enemyNext, threatEnd, '#ff4770', 'shot-enemy', '4 6', 2.5, 'INCOMING');
-      s.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 24).attr('fill', 'none').attr('stroke', '#f36b4a').attr('stroke-dasharray', '4 4');
+      const zone = s.append('g').attr('class', 'current-zone');
+      zone.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 31).attr('fill', '#f4cf5533').attr('stroke', '#f36b4a').attr('stroke-width', 3).attr('stroke-dasharray', '5 4');
+      zone.append('text').attr('x', sx(enemyNext.x)).attr('y', sy(enemyNext.y) - 38).attr('text-anchor', 'middle').attr('fill', '#f36b4a').attr('font-size', mobileArena ? 13 : 10).attr('font-weight', 900).attr('paint-order', 'stroke').attr('stroke', '#fff8e9').attr('stroke-width', 4).text('CURRENT ZONE');
     }
     s.append('circle').attr('cx', sx(playerNext.x)).attr('cy', sy(playerNext.y)).attr('r', 19).attr('fill', 'none').attr('stroke', '#16a6b6').attr('stroke-dasharray', '4 4');
     if (projectedHit) s.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 33).attr('fill', '#f4cf5533').attr('stroke', '#e9a900').attr('stroke-width', 3);
@@ -154,10 +157,15 @@
   function animateTurn(result, enemyProjectile) {
     const s = d3.select(svg);
     const scale = mobileArena ? .88 : .63;
+    resolutionPhase = 'moving';
     s.select('.player-blob').transition().duration(650).ease(d3.easeCubicInOut).attr('transform', `translate(${sx(result.playerNext.x)} ${sy(result.playerNext.y)}) scale(${scale})`);
     s.select('.enemy-blob').transition().duration(650).ease(d3.easeCubicInOut).attr('transform', `translate(${sx(result.enemyNext.x)} ${sy(result.enemyNext.y)}) scale(${scale})`);
-    s.append('circle').attr('cx', sx(result.playerNext.x)).attr('cy', sy(result.playerNext.y)).attr('r', 7).attr('fill', '#e9a900').transition().duration(600).attr('cx', sx(result.playerShotEnd.x)).attr('cy', sy(result.playerShotEnd.y));
-    if (enemyProjectile) s.append('circle').attr('cx', sx(enemyProjectile.start.x)).attr('cy', sy(enemyProjectile.start.y)).attr('r', 7).attr('fill', '#ff4770').transition().duration(650).attr('cx', sx(enemyProjectile.end.x)).attr('cy', sy(enemyProjectile.end.y));
+    clearTimeout(animationTimer);
+    animationTimer = setTimeout(() => {
+      resolutionPhase = 'firing';
+      s.append('circle').attr('class', 'player-projectile').attr('cx', sx(result.playerNext.x)).attr('cy', sy(result.playerNext.y)).attr('r', 8).attr('fill', '#e9a900').attr('stroke', '#251a3b').attr('stroke-width', 2).transition().duration(420).attr('cx', sx(result.playerShotEnd.x)).attr('cy', sy(result.playerShotEnd.y));
+      if (enemyProjectile) s.append('circle').attr('class', 'enemy-projectile').attr('cx', sx(enemyProjectile.start.x)).attr('cy', sy(enemyProjectile.start.y)).attr('r', 8).attr('fill', '#ff4770').attr('stroke', '#251a3b').attr('stroke-width', 2).transition().duration(420).attr('cx', sx(enemyProjectile.end.x)).attr('cy', sy(enemyProjectile.end.y));
+    }, 650);
   }
 
   function resolveTurn() {
@@ -175,13 +183,13 @@
       buzz(result.playerHit && !result.enemyHit ? [18, 35, 24] : result.enemyHit ? [45, 25, 45] : 12);
       playSound(result.playerHit ? 'hit' : result.enemyHit ? 'miss' : 'select');
       track('battle_turn', { mode: 'tutorial', turn: turn + 1, playerHit: result.playerHit, enemyHit: result.enemyHit, moveChoice: tutorialMoves[selectedMove]?.label, shotKind: tutorialShots[selectedShot]?.kind });
-      lastTurn = { ...result, enemyHit: result.enemyHit }; player = result.playerNext; enemy = result.enemyNext; enemyHP = nextEnemyHP; playerHP = nextPlayerHP; turn = 1; resolving = false;
+      lastTurn = { ...result, enemyHit: result.enemyHit }; player = result.playerNext; enemy = result.enemyNext; enemyHP = nextEnemyHP; playerHP = nextPlayerHP; turn = 1; resolving = false; resolutionPhase = 'ready';
       const tutorialScore = 300 + (result.playerHit ? 150 : 0) + (!result.enemyHit ? 100 : 0);
       reward({ points: tutorialScore, label: 'First duel complete' });
       track('battle_tutorial_completed', { turns: 1, playerHP: nextPlayerHP, playerHit: result.playerHit, enemyHit: result.enemyHit });
       complete({ score: tutorialScore }); mode = 'choice';
       feedback('You are ready for your next opponent.', 'success');
-    }, 720);
+    }, 1150);
   }
 
   function resolveSandbox() {
@@ -196,7 +204,7 @@
       if (projectile.fresh) launched = { start: projectile, end };
     }
     resolving = true; animateTurn(result, launched); clearTimeout(timer);
-    timer = setTimeout(() => finishSandboxTurn(result, enemyHit, nextProjectiles), 720);
+    timer = setTimeout(() => finishSandboxTurn(result, enemyHit, nextProjectiles), 1150);
   }
 
   function finishSandboxTurn(result, enemyHit, nextProjectiles) {
@@ -207,7 +215,7 @@
     playSound(result.playerHit ? 'hit' : enemyHit ? 'miss' : 'select');
     track('battle_turn', { mode: 'sandbox', encounter, turn: turn + 1, playerHit: result.playerHit, enemyHit, projectedHit, steer: Number(steer), thrust: Number(speed), bearing: Number(bearing), threats: torpedoes.length, combo: nextCombo, points });
     if (points) { score += points; reward({ points, combo: nextCombo, label: result.playerHit && !enemyHit ? `Clean turn · ${nextCombo}×` : result.playerHit ? 'Target hit' : 'Projectile dodged' }); }
-    combo = nextCombo; bestRunCombo = Math.max(bestRunCombo, nextCombo); lastTurn = { ...result, enemyHit }; player = result.playerNext; enemy = result.enemyNext; heading = wrap(heading + Number(steer)); enemyHP = nextEnemyHP; playerHP = nextPlayerHP; torpedoes = nextProjectiles; turn += 1; resolving = false;
+    combo = nextCombo; bestRunCombo = Math.max(bestRunCombo, nextCombo); lastTurn = { ...result, enemyHit }; player = result.playerNext; enemy = result.enemyNext; heading = wrap(heading + Number(steer)); enemyHP = nextEnemyHP; playerHP = nextPlayerHP; torpedoes = nextProjectiles; turn += 1; resolving = false; resolutionPhase = 'ready';
     if (nextEnemyHP <= 0) nextEncounter(nextPlayerHP);
     else if (nextPlayerHP <= 0) endRun(`You’ve been knocked out! Your run ends here at ${score} points.`, 'knockout');
     else feedback(result.playerHit && !enemyHit ? `Combo ${nextCombo}x` : result.playerHit ? 'You might want to dodge' : enemyHit ? 'They’re aiming straight at us! Dodge!' : 'Both blobs missed!');
@@ -238,15 +246,15 @@
     const media = window.matchMedia('(max-width: 600px)');
     const updateArena = event => mobileArena = event.matches;
     mobileArena = media.matches; media.addEventListener('change', updateArena); draw();
-    return () => { clearTimeout(timer); media.removeEventListener('change', updateArena); };
+    return () => { clearTimeout(timer); clearTimeout(animationTimer); media.removeEventListener('change', updateArena); };
   });
 </script>
 
 <div class="battle-shell">
   {#if mode === 'tutorial'}
     <div class="game-grid tutorial-battle-grid">
-      <div class="viewport battle-viewport" class:target-locked={projectedHit}><svg bind:this={svg} preserveAspectRatio={mobileArena ? 'xMidYMid slice' : 'xMidYMid meet'} role="img" aria-label="Guided card-based vector duel"></svg><div class="battle-legend"><b>━━ your shot</b><span>┄┄ blob shot</span><i>┄ blob move</i></div></div>
-      <div class="control-panel tutorial-vector-panel"><span class="eyebrow">STEP 1 · PICK YOUR MOVE</span><h3>Dodge &amp; Attack!</h3><fieldset><legend><b>1</b> Your movement</legend><div class="vector-cards move-cards">{#each tutorialMoves as option,index}<button class:active={selectedMove===index} aria-label={`Movement ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectMove(index)} disabled={resolving}><span>{option.label}</span><b>{index===0?'• STAY':vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><fieldset><legend><b>2</b> Your projectile</legend><div class="vector-cards shot-cards">{#each tutorialShots as option,index}<button class:active={selectedShot===index} aria-label={`Projectile ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectShot(index)} disabled={resolving}><span>{option.label}</span><b>{vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><div class="actions stage-actions"><button class="quiet hint-icon" onclick={tutorialHint} disabled={resolving} aria-label="Hint" title="Hint">💡</button><button class="primary" onclick={resolveTurn} disabled={resolving}>{resolving?'Resolving…':'Resolve turn ↗'}</button></div></div>
+      <div class="viewport battle-viewport" class:target-locked={projectedHit}><svg bind:this={svg} preserveAspectRatio={mobileArena ? 'xMidYMid slice' : 'xMidYMid meet'} role="img" aria-label="Guided card-based vector duel"></svg>{#if resolving}<div class="battle-resolution" role="status" aria-live="polite"><b>{resolutionPhase === 'moving' ? 'MOVE!' : 'FIRE!'}</b><span>{resolutionPhase === 'moving' ? 'Both blobs are moving…' : 'Watch the projectiles land…'}</span></div>{/if}<div class="battle-legend"><b>━━ your shot</b><span>┄┄ blob shot</span><i>┄ blob move</i></div></div>
+      <div class="control-panel tutorial-vector-panel"><span class="eyebrow">STEP 1 · PICK YOUR MOVE</span><h3>Dodge &amp; Attack!</h3><fieldset><legend><b>1</b> Your movement</legend><div class="vector-cards move-cards">{#each tutorialMoves as option,index}<button class:active={selectedMove===index} aria-label={`Movement ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectMove(index)} disabled={resolving}><span>{option.label}</span><b>{index===0?'• STAY':vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><fieldset><legend><b>2</b> Your projectile</legend><div class="vector-cards shot-cards">{#each tutorialShots as option,index}<button class:active={selectedShot===index} aria-label={`Projectile ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectShot(index)} disabled={resolving}><span>{option.label}</span><b>{vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><p class="target-zone-hint">Aim for the glowing CURRENT ZONE to lead the blob after it moves.</p><div class="actions stage-actions"><button class="quiet hint-icon" onclick={tutorialHint} disabled={resolving} aria-label="Hint" title="Hint">💡</button><button class="primary" onclick={resolveTurn} disabled={resolving}>{resolving?'Resolving…':'Resolve turn ↗'}</button></div></div>
     </div>
   {:else if mode === 'choice'}
     <section class="battle-choice" aria-labelledby="battle-choice-title"><span class="battle-choice-icon">✦</span><h3 id="battle-choice-title">You’re ready.</h3><div><button class="primary" onclick={() => onPvp()}>Battle against your friends</button><button class="quiet" onclick={enterSandbox}>Fight the boss</button></div></section>
