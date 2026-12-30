@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import * as d3 from 'd3';
+  import 'd3-transition';
   import { battleLevels } from '../config.js';
   import { add, bearingBetween, BATTLE_BOUNDS, clamp, distance, pointToSegmentDistance, polar, resolveBattleTurn, resolveVectorCommand } from '../rules.js';
   import { drawBlob } from '../fourier-art.js';
