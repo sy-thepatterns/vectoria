@@ -8,15 +8,21 @@
   let steer = $state(0), thrust = $state(1.5), bearing = $state(0), busy = $state(false), error = $state(''), copied = $state(false), resultRecorded = $state(false), online = $state(true);
   let aimDragging = $state(false), steerDragging = $state(false);
   let resolutionPhase = $state('ready'), resolutionTimer;
-  let pollTimer, pollDelay = 1400, pollInFlight = false, matchCreatedAt = 0, turnLockedAt = 0, offlineAt = 0;
+  let pollTimer, previewTimer, pollDelay = 1400, pollInFlight = false, matchCreatedAt = 0, turnLockedAt = 0, offlineAt = 0;
 
   const wrap = value => ((Number(value) % 360) + 360) % 360;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value)));
+  const polar = (degrees, magnitude) => ({ x: Math.cos(Number(degrees) * Math.PI / 180) * Number(magnitude), y: Math.sin(Number(degrees) * Math.PI / 180) * Number(magnitude) });
+  const bound = point => ({ x: clamp(point.x, .7, 11.3), y: clamp(point.y, .7, 7.3) });
   const position = $derived(match?.you?.position || { x: 2, y: 4 });
   const heading = $derived(match?.you?.heading || 0);
   const moveBearing = $derived(wrap(heading + Number(steer) / 2));
   const playerNext = $derived({ x: clamp(position.x + Math.cos(moveBearing * Math.PI / 180) * Number(thrust), .7, 11.3), y: clamp(position.y + Math.sin(moveBearing * Math.PI / 180) * Number(thrust), .7, 7.3) });
   const shotEnd = $derived({ x: playerNext.x + Math.cos(Number(bearing) * Math.PI / 180) * 7.5, y: playerNext.y + Math.sin(Number(bearing) * Math.PI / 180) * 7.5 });
+  const opponentIntent = $derived(match?.opponent?.movementIntent || { steer: 0, thrust: 1.5 });
+  const opponentMoveBearing = $derived(wrap((match?.opponent?.heading || 0) + Number(opponentIntent.steer) / 2));
+  const opponentNext = $derived(match?.opponent ? bound({ x: match.opponent.position.x + polar(opponentMoveBearing, opponentIntent.thrust).x, y: match.opponent.position.y + polar(opponentMoveBearing, opponentIntent.thrust).y }) : null);
+  const opponentAimBearing = $derived(opponentNext ? wrap(bearingBetween(playerNext, opponentNext)) : 0);
   const sx = value => value / 12 * 760, sy = value => (8 - value) / 8 * 480;
 
   function aimFromDial(event) {
@@ -38,6 +44,21 @@
   function startSteer(event) { steerDragging = true; event.currentTarget.setPointerCapture?.(event.pointerId); steerFromDial(event); }
   function moveSteer(event) { if (steerDragging) steerFromDial(event); }
   function endSteer() { steerDragging = false; }
+
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    if (!match || match.status !== 'active' || match.youLocked || !credentials) return;
+    previewTimer = setTimeout(async () => {
+      try {
+        match = await request(`/matches/${match.id}/preview`, { method: 'POST', headers: { 'x-vectoria-participant': credentials.participantId, 'x-vectoria-reconnect-token': credentials.reconnectToken }, body: JSON.stringify({ turn: match.turn, intent: { steer: Number(steer), thrust: Number(thrust) } }) });
+      } catch (problem) { if (problem.message !== 'Your command is already locked.') error = problem.message; }
+    }, 120);
+  }
+
+  $effect(() => {
+    steer; thrust; phase; match?.status; match?.youLocked;
+    if (phase === 'battle' && match?.status === 'active' && !match.youLocked) schedulePreview();
+  });
 
   async function request(path, options = {}) {
     const response = await fetch(`${apiBase}${path}`, { ...options, headers: { 'content-type': 'application/json', ...(options.headers || {}) } });
@@ -148,7 +169,7 @@
     const onVisible = () => document.visibilityState === 'visible' && loadMatch();
     window.addEventListener('online', onOnline); window.addEventListener('offline', onOffline); document.addEventListener('visibilitychange', onVisible);
     schedulePoll(900);
-    return () => { clearTimeout(pollTimer); clearTimeout(resolutionTimer); window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { clearTimeout(pollTimer); clearTimeout(previewTimer); clearTimeout(resolutionTimer); window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); document.removeEventListener('visibilitychange', onVisible); };
   });
 </script>
 
@@ -164,5 +185,6 @@
     <div class="pvp-layout"><div class="viewport pvp-board"><svg viewBox="0 0 760 480" role="img" aria-label="Player versus player vector battle"><defs><marker id="pvp-teal" viewBox="0 -5 10 10" refX="9" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,-5L10,0L0,5" fill="#16a6b6"/></marker><marker id="pvp-gold" viewBox="0 -5 10 10" refX="9" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,-5L10,0L0,5" fill="#e9a900"/></marker></defs><rect width="760" height="480" fill="#fff8e9"/>{#each Array(13) as _, index}<line x1={index*760/12} x2={index*760/12} y1="0" y2="480" stroke="#8f80c9" opacity=".28"/>{/each}{#each Array(9) as _, index}<line x1="0" x2="760" y1={index*60} y2={index*60} stroke="#8f80c9" opacity=".28"/>{/each}{#if match.status === 'active' && !match.youLocked}<line class="direction-flow" x1={sx(position.x)} y1={sy(position.y)} x2={sx(playerNext.x)} y2={sy(playerNext.y)} stroke="#16a6b6" stroke-width="4" stroke-dasharray="7 6" marker-end="url(#pvp-teal)"/><line class="direction-flow" x1={sx(playerNext.x)} y1={sy(playerNext.y)} x2={sx(shotEnd.x)} y2={sy(shotEnd.y)} stroke="#e9a900" stroke-width="4" stroke-dasharray="9 7" marker-end="url(#pvp-gold)"/>{/if}<g transform={`translate(${sx(match.you.position.x)} ${sy(match.you.position.y)})`}><circle r="29" fill="#ff637f" stroke="#251a3b" stroke-width="4"/><circle cx="-9" cy="-5" r="3" fill="#251a3b"/><circle cx="9" cy="-5" r="3" fill="#251a3b"/><path d="M-10 7 Q0 15 10 7" fill="none" stroke="#251a3b" stroke-width="3"/></g>{#if match.opponent}<g transform={`translate(${sx(match.opponent.position.x)} ${sy(match.opponent.position.y)})`}><circle r="29" fill="#7957e8" stroke="#251a3b" stroke-width="4"/><circle cx="-9" cy="-5" r="3" fill="#251a3b"/><circle cx="9" cy="-5" r="3" fill="#251a3b"/><path d="M-10 7 Q0 15 10 7" fill="none" stroke="#251a3b" stroke-width="3"/></g>{/if}</svg><div class="map-note"><b>TEAL = MOVEMENT · GOLD = PROJECTILE</b><span>Your opponent’s command stays hidden until both players lock.</span></div></div><div class="command-rack pvp-command-rack"><section class="command-pane"><header><b>01 / MOVEMENT</b><span>Heading {Math.round(heading)}°</span></header><div class="movement-dial-layout"><button class="aim-dial turn-dial" class:dragging={steerDragging} onpointerdown={startSteer} onpointermove={moveSteer} onpointerup={endSteer} onpointercancel={endSteer} aria-label="Set turn angle"><i></i><span class="dial-line" style={`transform:rotate(${-Number(steer)}deg)`}></span><strong>{Number(steer)>0?'+':''}{steer}°</strong><small>TURN</small></button><label><span>Magnitude</span><output>{Number(thrust).toFixed(1)}</output><input aria-label="Movement magnitude" type="range" min="0" max="2.6" step=".1" bind:value={thrust} disabled={busy||match.youLocked||match.status!=='active'}/></label></div><div class="mini-readouts"><span><b>{Math.round(heading)}°</b>heading</span><span><b>{Number(thrust).toFixed(1)}</b>move</span><span><b>{Math.round(moveBearing)}°</b>end heading</span></div></section><section class="command-pane projectile-pane"><header><b>02 / PROJECTILE</b><span>Independent aim</span></header><div class="aim-layout projectile-aim"><button class="aim-dial" class:dragging={aimDragging} onpointerdown={startAim} onpointermove={moveAim} onpointerup={endAim} onpointercancel={endAim} aria-label="Set projectile bearing"><i></i><span class="dial-line" style={`transform:rotate(${-Number(bearing)}deg)`}></span><strong>{Math.round(bearing)}°</strong><small>N</small></button><div class="aim-actions"><button onclick={() => bearing = Math.round(wrap(bearingBetween(position, match.opponent?.position || position)))} disabled={busy||match.youLocked||match.status!=='active'}>Aim at blob</button><button class="lead-button" onclick={() => bearing = Math.round(wrap(bearingBetween(playerNext, match.opponent?.position || playerNext)))} disabled={busy||match.youLocked||match.status!=='active'}>Lead target</button></div></div></section><div class="pvp-command-footer"><span></span>{#if match.status === 'active'}<button class="commit-test" onclick={lockTurn} disabled={busy||match.youLocked}>{match.youLocked ? 'WAITING FOR OPPONENT…' : busy ? 'LOCKING…' : 'LOCK COMMAND ↗'}</button>{:else}<div class="pvp-finished-actions"><button class="primary large" onclick={rematch}>Rematch</button><button class="quiet" onclick={leave}>See leaderboard →</button></div>{/if}</div></div></div>
   {/if}
   {#if resolutionPhase !== 'ready'}<div class="pvp-resolution" role="status" aria-live="polite"><b>{resolutionPhase === 'moving' ? 'MOVE!' : 'FIRE!'}</b><span>{resolutionPhase === 'moving' ? 'Both blobs are moving…' : 'Watch the projectiles land…'}</span></div>{/if}
+  {#if match?.status === 'active' && !match.youLocked && opponentNext}<div class="pvp-prediction-hint" role="status" aria-live="polite"><span class="prediction-ring">◎</span><b>AIM ZONE AHEAD · {Math.round(opponentAimBearing)}°</b><small>Yellow zone follows the opponent’s live movement intent.</small></div>{/if}
   {#if error}<p class="pvp-error" role="alert">{error}</p>{/if}
 </section>

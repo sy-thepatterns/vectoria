@@ -30,6 +30,14 @@ test('commands remain private until both players lock and then resolve together'
   assert.equal(second.turn, 2); assert.equal(second.lastTurn.turn, 1); assert.equal(second.you.hp, 75); assert.equal(second.opponent.hp, 75);
 });
 
+test('movement previews are shared live without exposing projectile aim', () => {
+  const { engine, host, guest } = setup();
+  engine.submitPreview(host.matchId, { participantId: host.participantId, reconnectToken: host.reconnectToken, turn: 1, intent: { steer: 35, thrust: 2.4 } });
+  const view = engine.viewMatch(guest.matchId, guest.participantId, guest.reconnectToken);
+  assert.deepEqual(view.opponent.movementIntent, { steer: 35, thrust: 2.4 });
+  assert.equal('command' in view.opponent, false);
+});
+
 test('four simultaneous hits finish a draw and create one run per participant', () => {
   const { engine, state, host, guest } = setup();
   for (let turn = 1; turn <= 4; turn++) {

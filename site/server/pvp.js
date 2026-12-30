@@ -28,11 +28,11 @@ function inviteCode(random = Math.random) {
 }
 
 function player({ browserId, tag, position, heading }) {
-  return { id: id('participant'), secret: secret(), browserId: cleanBrowserId(browserId), tag: cleanTag(tag), hp: 100, score: 0, position, heading, command: null };
+  return { id: id('participant'), secret: secret(), browserId: cleanBrowserId(browserId), tag: cleanTag(tag), hp: 100, score: 0, position, heading, movementIntent: { steer: 0, thrust: 1.5 }, command: null };
 }
 
 function publicPlayer(item) {
-  return { id: item.id, tag: item.tag, hp: item.hp, score: item.score, position: item.position, heading: item.heading };
+  return { id: item.id, tag: item.tag, hp: item.hp, score: item.score, position: item.position, heading: item.heading, movementIntent: item.movementIntent };
 }
 
 export function createPvpEngine(state = {}, options = {}) {
@@ -88,6 +88,19 @@ export function createPvpEngine(state = {}, options = {}) {
     return { steer: clamp(command.steer, -70, 70), thrust: clamp(command.thrust, 0, 2.6), bearing: wrap(clamp(command.bearing, -720, 720)) };
   }
 
+  function normalizeMovementIntent(command = {}) {
+    return { steer: clamp(command.steer, -70, 70), thrust: clamp(command.thrust, 0, 2.6) };
+  }
+
+  function submitPreview(matchId, input) {
+    const { match, participant } = authenticate(matchId, input.participantId, input.reconnectToken);
+    if (match.status !== 'active') throw Object.assign(new Error('This battle is not accepting commands.'), { status: 409 });
+    if (participant.command) throw Object.assign(new Error('Your command is already locked.'), { status: 409 });
+    participant.movementIntent = normalizeMovementIntent(input.intent);
+    match.updatedAt = now();
+    return viewMatch(match.id, participant.id, participant.secret);
+  }
+
   function resolve(match) {
     const [a, b] = match.players;
     const next = match.players.map(item => {
@@ -122,7 +135,7 @@ export function createPvpEngine(state = {}, options = {}) {
     if (match.status !== 'active') throw Object.assign(new Error('This battle is not accepting commands.'), { status: 409 });
     if (Number(input.turn) !== match.turn) throw Object.assign(new Error('That command belongs to another turn.'), { status: 409 });
     if (participant.command) throw Object.assign(new Error('Your command is already locked.'), { status: 409 });
-    participant.command = normalizeCommand(input.command); match.updatedAt = now();
+    participant.command = normalizeCommand(input.command); participant.movementIntent = { steer: participant.command.steer, thrust: participant.command.thrust }; match.updatedAt = now();
     if (match.players.length === 2 && match.players.every(item => item.command)) resolve(match);
     return viewMatch(match.id, participant.id, participant.secret);
   }
@@ -161,5 +174,5 @@ export function createPvpEngine(state = {}, options = {}) {
     state.runs = state.runs.filter(run => !run.endedAt || run.endedAt >= recordsCutoff);
   }
 
-  return { state, createMatch, joinMatch, viewMatch, submitCommand, leaderboard, soloLeaderboard, expire, prune };
+  return { state, createMatch, joinMatch, viewMatch, submitCommand, submitPreview, leaderboard, soloLeaderboard, expire, prune };
 }

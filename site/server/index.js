@@ -245,6 +245,8 @@ const server = http.createServer(async (request, response) => {
     if (match && request.method === 'GET') return send(response, 200, engine.viewMatch(match[1], participantId, reconnectToken), origin);
     const commands = url.pathname.match(/^\/api\/matches\/([^/]+)\/commands$/);
     if (commands && request.method === 'POST') { const body = await readBody(request); allowRequest(request, body); const result = engine.submitCommand(commands[1], { ...body, participantId, reconnectToken }); await persistNow(); return send(response, 200, result, origin); }
+    const preview = url.pathname.match(/^\/api\/matches\/([^/]+)\/preview$/);
+    if (preview && request.method === 'POST') { const body = await readBody(request); allowRequest(request, body); const result = engine.submitPreview(preview[1], { ...body, participantId, reconnectToken }); await persistNow(); return send(response, 200, result, origin); }
     if (request.method === 'GET' && url.pathname === '/api/leaderboards') { const mode = url.searchParams.get('mode') === 'solo' ? 'solo' : 'pvp'; return send(response, 200, { mode, entries: mode === 'solo' ? engine.soloLeaderboard() : engine.leaderboard() }, origin); }
     if (request.method === 'GET' && url.pathname === '/api/challenges') return send(response, 200, { questionSetId: challengeCatalogVersion, challenges: challengeCatalog }, origin);
     if (request.method === 'GET' && url.pathname === '/api/analytics') {
