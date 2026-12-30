@@ -428,6 +428,10 @@ footer { border-top: 3px solid #d8f1d9; padding: 23px 0 29px; display: flex; jus
 .pvp-score { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:18px; margin-bottom:12px; padding:12px 15px; border:var(--border); background:var(--paper); box-shadow:5px 5px 0 var(--ink); font-size:11px; font-weight:900; }.pvp-score>div:last-child{text-align:right}.pvp-score .health{height:12px;margin:5px 0;overflow:hidden;border:2px solid var(--ink);border-radius:99px;background:#fffdf5}.pvp-score .health i{display:block;height:100%;background:var(--mint)}.pvp-score .health.enemy i{margin-left:auto;background:var(--coral)}
 .pvp-state { min-width:160px; padding:7px 11px; border:2px solid var(--ink); border-radius:10px; background:var(--yellow); text-align:center!important; }.pvp-state b,.pvp-state span{display:block}.pvp-state span{margin-top:3px;color:#665974;font-size:8px}
 .pvp-layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(330px,.7fr); gap:20px; }.pvp-board{height:610px}.pvp-controls{display:grid;align-content:start;gap:11px}.pvp-bearing{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:11px;border:2px solid var(--ink);background:#e8e2ff}.pvp-bearing b{font-size:25px}.pvp-bearing span{color:#655974;font-size:10px}.pvp-controls>.commit-test{min-height:60px}.pvp-error{margin:16px 0;padding:12px;border:2px solid var(--ink);background:#ffb08c;box-shadow:3px 3px 0 var(--ink);font-weight:800}
+.pvp-command-footer { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; }
+.pvp-command-footer>label { display:grid; gap:5px; font-size:11px; font-weight:900; }
+.pvp-command-footer output { color:#9d2f4b; font-size:22px; }
+.pvp-command-footer .commit-test { min-height:58px; }
 .pvp-board-head,.pvp-board-row{grid-template-columns:60px 1fr 100px 110px}.pvp-board-row strong{text-align:center}
 .pvp-finished-actions { display:flex; gap:8px; align-items:center; justify-content:center; }
 @media (max-width:920px) {
@@ -519,6 +523,13 @@ footer { border-top: 3px solid #d8f1d9; padding: 23px 0 29px; display: flex; jus
   .projectile-aim .aim-dial { width:105px; height:105px; }
   .projectile-aim .aim-dial i { inset:13px; }.projectile-aim .dial-line { left:50px; top:49px; width:41px; }.projectile-aim .aim-dial strong { bottom:12px; font-size:10px; }
   .projectile-aim .aim-actions { gap:3px; }.projectile-aim .aim-actions button { min-height:25px; padding:3px; font-size:7px; }
+  .pvp-shell .pvp-command-rack { grid-template-columns:1fr; }
+  .pvp-shell .pvp-command-rack .command-pane { grid-column:auto; }
+  .pvp-shell .pvp-command-rack .turn-dial { width:150px; height:150px; }
+  .pvp-shell .pvp-command-rack .turn-dial i { inset:17px; }
+  .pvp-shell .pvp-command-rack .turn-dial .dial-line { left:73px; top:72px; width:57px; }
+  .pvp-shell .pvp-command-footer { grid-template-columns:minmax(0,1fr) auto; }
+  .pvp-shell .pvp-command-footer .commit-test { min-height:48px; }
   .command-bar { flex:0 0 52px; flex-direction:row; padding:5px 7px; box-shadow:2px 2px 0 var(--ink); }
   .command-bar>div:first-child span { display:none; }.command-buttons button { min-height:35px; padding:5px 7px; font-size:8px; }
   .battle-choice { flex:1; min-height:0; }
