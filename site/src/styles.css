@@ -533,6 +533,7 @@ footer { border-top: 3px solid #d8f1d9; padding: 23px 0 29px; display: flex; jus
   .projectile-aim .aim-actions { gap:3px; }.projectile-aim .aim-actions button { min-height:25px; padding:3px; font-size:7px; }
   .pvp-shell .pvp-command-rack { grid-template-columns:1fr; }
   .pvp-shell .pvp-command-rack .command-pane { grid-column:auto; }
+  .pvp-shell .pvp-command-rack .movement-dial-layout { grid-template-columns:150px minmax(0,1fr); }
   .pvp-shell .pvp-command-rack .turn-dial { width:150px; height:150px; }
   .pvp-shell .pvp-command-rack .turn-dial i { inset:17px; }
   .pvp-shell .pvp-command-rack .turn-dial .dial-line { left:73px; top:72px; width:57px; }
