@@ -382,6 +382,10 @@ footer { border-top: 3px solid #d8f1d9; padding: 23px 0 29px; display: flex; jus
 .aim-dial { position:relative; width:112px; height:112px; border:3px solid var(--ink); border-radius:50%; background:#e8e2ff; box-shadow:3px 3px 0 var(--ink); touch-action:none; }
 .aim-dial { transition:transform .12s,box-shadow .12s,background .12s; }
 .aim-dial.dragging { transform:scale(1.035); background:#fff2b1; box-shadow:0 0 0 7px #f4cf5544,4px 4px 0 var(--ink); }
+.turn-dial { overflow:hidden; }
+.turn-dial::before { content:""; position:absolute; inset:7px; border-radius:50%; background:conic-gradient(from -70deg, #e9a90099 0deg, #e9a90099 140deg, transparent 140deg, transparent 360deg); transform:rotate(-90deg); pointer-events:none; }
+.turn-dial::after { content:"±70°"; position:absolute; left:0; right:0; top:17px; color:#8f3654; font-size:9px; font-weight:900; letter-spacing:.08em; pointer-events:none; }
+.turn-dial.dragging::before { background:conic-gradient(from -70deg, #ff9f1acc 0deg, #ff9f1acc 140deg, transparent 140deg, transparent 360deg); }
 .aim-dial i { position:absolute; inset:14px; border:2px dashed #8f80c9; border-radius:50%; }
 .dial-line { position:absolute; left:54px; top:53px; width:43px; height:4px; background:#e9a900; transform-origin:0 50%; }
 .aim-dial strong { position:absolute; left:0; right:0; bottom:14px; font-size:11px; }.aim-dial small { position:absolute; left:0; right:0; top:5px; font-size:8px; }

@@ -55,6 +55,16 @@
     }, 120);
   }
 
+  function animateResolution(previous, next) {
+    if (!previous?.turn || next.turn <= previous.turn) return;
+    resolutionPhase = 'moving';
+    clearTimeout(resolutionTimer);
+    resolutionTimer = setTimeout(() => {
+      resolutionPhase = 'firing';
+      resolutionTimer = setTimeout(() => resolutionPhase = 'ready', 520);
+    }, 650);
+  }
+
   $effect(() => {
     steer; thrust; phase; match?.status; match?.youLocked;
     if (phase === 'battle' && match?.status === 'active' && !match.youLocked) schedulePreview();
@@ -99,16 +109,8 @@
       const previous = match;
       const next = await request(`/matches/${credentials.matchId}`, { headers: { 'x-vectoria-participant': credentials.participantId, 'x-vectoria-reconnect-token': credentials.reconnectToken } });
       if (previous?.status === 'lobby' && next.status === 'active') track('pvp_match_started', { matchId: next.id, waitMs: matchCreatedAt ? Date.now() - matchCreatedAt : null });
-      if (previous?.turn && next.turn > previous.turn) {
-        if (turnLockedAt) track('pvp_turn_resolved', { matchId: next.id, turn: previous.turn, latencyMs: Date.now() - turnLockedAt });
-        turnLockedAt = 0;
-        resolutionPhase = 'moving';
-        clearTimeout(resolutionTimer);
-        resolutionTimer = setTimeout(() => {
-          resolutionPhase = 'firing';
-          resolutionTimer = setTimeout(() => resolutionPhase = 'ready', 520);
-        }, 650);
-      }
+      if (previous?.turn && next.turn > previous.turn && turnLockedAt) { track('pvp_turn_resolved', { matchId: next.id, turn: previous.turn, latencyMs: Date.now() - turnLockedAt }); turnLockedAt = 0; }
+      animateResolution(previous, next);
       match = next; phase = match.status === 'lobby' ? 'room' : 'battle'; error = '';
       if (match.status === 'finished' && !resultRecorded) {
         resultRecorded = true;
@@ -136,10 +138,12 @@
     busy = true; error = '';
     try {
       turnLockedAt = Date.now();
+      const previous = match;
       match = await request(`/matches/${match.id}/commands`, { method: 'POST', headers: { 'x-vectoria-participant': credentials.participantId, 'x-vectoria-reconnect-token': credentials.reconnectToken }, body: JSON.stringify({
         turn: match.turn,
         command: { steer: Number(steer), thrust: Number(thrust), bearing: Number(bearing) },
       }) });
+      animateResolution(previous, match);
       track('pvp_turn_locked', { matchId: match.id, turn: match.turn, steer: Number(steer), thrust: Number(thrust), bearing: Number(bearing) });
     } catch (problem) { error = !navigator.onLine ? 'You are offline. Reconnect to continue the duel.' : problem.message; } finally { busy = false; }
   }
