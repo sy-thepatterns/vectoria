@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: vectoria-api
+    runtime: node
+    rootDir: site
+    buildCommand: npm ci
+    startCommand: npm run server
+    healthCheckPath: /api/health
+    plan: starter
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: VECTORIA_ADMIN_TOKEN
+        sync: false
+      - key: VECTORIA_DATA_FILE
+        value: /var/data/vectoria.json
+      - key: VECTORIA_ALLOWED_ORIGIN
+        value: https://sy-thepatterns.github.io
+    disk:
+      name: vectoria-data
+      mountPath: /var/data
+      sizeGB: 1

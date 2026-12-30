@@ -44,6 +44,7 @@ jobs:
           GITHUB_ACTIONS: true
           VITE_BASE: /vectoria/
           VITE_PUBLIC_URL: https://sy-thepatterns.github.io/vectoria/
+          VITE_API_BASE: ${{ vars.VECTORIA_API_BASE }}
         run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

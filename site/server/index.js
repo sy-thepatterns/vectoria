@@ -25,6 +25,7 @@ if (missingConfig.length) {
 }
 
 const port = Number(process.env.PORT || 8787);
+const host = process.env.VECTORIA_HOST || '0.0.0.0';
 const dataFile = path.resolve(process.env.VECTORIA_DATA_FILE || './data/vectoria.json');
 const allowedOrigin = process.env.VECTORIA_ALLOWED_ORIGIN || '';
 const retentionDays = Math.max(30, Math.min(3650, Number(process.env.VECTORIA_RETENTION_DAYS || 365)));
@@ -269,6 +270,6 @@ const server = http.createServer(async (request, response) => {
   }
 });
 
-server.listen(port, '127.0.0.1', () => console.log(`Vectoria server listening on http://127.0.0.1:${port}`));
+server.listen(port, host, () => console.log(`Vectoria server listening on http://${host}:${port}`));
 const cleanupTimer = setInterval(() => { engine.expire(); engine.prune(); persist(); }, 60_000);
 cleanupTimer.unref?.();
