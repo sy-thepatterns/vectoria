@@ -113,8 +113,10 @@
       const threatEnd = mode === 'tutorial' ? player : add(enemyNext, polar(bearingBetween(enemyNext, player), 8));
       arrow(plans, enemyNext, threatEnd, '#ff4770', 'shot-enemy', '4 6', 2.5, 'INCOMING');
       const zone = s.append('g').attr('class', 'current-zone');
-      zone.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 31).attr('fill', '#f4cf5533').attr('stroke', '#f36b4a').attr('stroke-width', 3).attr('stroke-dasharray', '5 4');
-      zone.append('text').attr('x', sx(enemyNext.x)).attr('y', sy(enemyNext.y) - 38).attr('text-anchor', 'middle').attr('fill', '#f36b4a').attr('font-size', mobileArena ? 13 : 10).attr('font-weight', 900).attr('paint-order', 'stroke').attr('stroke', '#fff8e9').attr('stroke-width', 4).text('CURRENT ZONE');
+      zone.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 43).attr('fill', '#f4cf5566').attr('stroke', '#f36b4a').attr('stroke-width', 4).attr('stroke-dasharray', '7 5');
+      zone.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 14).attr('fill', '#fff8e9').attr('stroke', '#f36b4a').attr('stroke-width', 3);
+      zone.append('path').attr('d', `M${sx(enemyNext.x)-54},${sy(enemyNext.y)}H${sx(enemyNext.x)+54}M${sx(enemyNext.x)},${sy(enemyNext.y)-54}V${sy(enemyNext.y)+54}`).attr('stroke', '#f36b4a').attr('stroke-width', 2).attr('opacity', .75);
+      zone.append('text').attr('x', sx(enemyNext.x)).attr('y', sy(enemyNext.y) - 52).attr('text-anchor', 'middle').attr('fill', '#f36b4a').attr('font-size', mobileArena ? 14 : 11).attr('font-weight', 900).attr('paint-order', 'stroke').attr('stroke', '#fff8e9').attr('stroke-width', 5).text('AIM HERE');
     }
     s.append('circle').attr('cx', sx(playerNext.x)).attr('cy', sy(playerNext.y)).attr('r', 19).attr('fill', 'none').attr('stroke', '#16a6b6').attr('stroke-dasharray', '4 4');
     if (projectedHit) s.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 33).attr('fill', '#f4cf5533').attr('stroke', '#e9a900').attr('stroke-width', 3);
@@ -165,7 +167,7 @@
       resolutionPhase = 'firing';
       s.append('circle').attr('class', 'player-projectile').attr('cx', sx(result.playerNext.x)).attr('cy', sy(result.playerNext.y)).attr('r', 8).attr('fill', '#e9a900').attr('stroke', '#251a3b').attr('stroke-width', 2).transition().duration(420).attr('cx', sx(result.playerShotEnd.x)).attr('cy', sy(result.playerShotEnd.y));
       if (enemyProjectile) s.append('circle').attr('class', 'enemy-projectile').attr('cx', sx(enemyProjectile.start.x)).attr('cy', sy(enemyProjectile.start.y)).attr('r', 8).attr('fill', '#ff4770').attr('stroke', '#251a3b').attr('stroke-width', 2).transition().duration(420).attr('cx', sx(enemyProjectile.end.x)).attr('cy', sy(enemyProjectile.end.y));
-    }, 650);
+    }, 800);
   }
 
   function resolveTurn() {
@@ -189,7 +191,7 @@
       track('battle_tutorial_completed', { turns: 1, playerHP: nextPlayerHP, playerHit: result.playerHit, enemyHit: result.enemyHit });
       complete({ score: tutorialScore }); mode = 'choice';
       feedback('You are ready for your next opponent.', 'success');
-    }, 1150);
+    }, 1500);
   }
 
   function resolveSandbox() {
@@ -204,7 +206,7 @@
       if (projectile.fresh) launched = { start: projectile, end };
     }
     resolving = true; animateTurn(result, launched); clearTimeout(timer);
-    timer = setTimeout(() => finishSandboxTurn(result, enemyHit, nextProjectiles), 1150);
+    timer = setTimeout(() => finishSandboxTurn(result, enemyHit, nextProjectiles), 1500);
   }
 
   function finishSandboxTurn(result, enemyHit, nextProjectiles) {
@@ -254,7 +256,7 @@
   {#if mode === 'tutorial'}
     <div class="game-grid tutorial-battle-grid">
       <div class="viewport battle-viewport" class:target-locked={projectedHit}><svg bind:this={svg} preserveAspectRatio={mobileArena ? 'xMidYMid slice' : 'xMidYMid meet'} role="img" aria-label="Guided card-based vector duel"></svg>{#if resolving}<div class="battle-resolution" role="status" aria-live="polite"><b>{resolutionPhase === 'moving' ? 'MOVE!' : 'FIRE!'}</b><span>{resolutionPhase === 'moving' ? 'Both blobs are moving…' : 'Watch the projectiles land…'}</span></div>{/if}<div class="battle-legend"><b>━━ your shot</b><span>┄┄ blob shot</span><i>┄ blob move</i></div></div>
-      <div class="control-panel tutorial-vector-panel"><span class="eyebrow">STEP 1 · PICK YOUR MOVE</span><h3>Dodge &amp; Attack!</h3><fieldset><legend><b>1</b> Your movement</legend><div class="vector-cards move-cards">{#each tutorialMoves as option,index}<button class:active={selectedMove===index} aria-label={`Movement ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectMove(index)} disabled={resolving}><span>{option.label}</span><b>{index===0?'• STAY':vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><fieldset><legend><b>2</b> Your projectile</legend><div class="vector-cards shot-cards">{#each tutorialShots as option,index}<button class:active={selectedShot===index} aria-label={`Projectile ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectShot(index)} disabled={resolving}><span>{option.label}</span><b>{vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><p class="target-zone-hint">Aim for the glowing CURRENT ZONE to lead the blob after it moves.</p><div class="actions stage-actions"><button class="quiet hint-icon" onclick={tutorialHint} disabled={resolving} aria-label="Hint" title="Hint">💡</button><button class="primary" onclick={resolveTurn} disabled={resolving}>{resolving?'Resolving…':'Resolve turn ↗'}</button></div></div>
+      <div class="control-panel tutorial-vector-panel"><span class="eyebrow">STEP 1 · PICK YOUR MOVE</span><h3>Dodge &amp; Attack!</h3><fieldset><legend><b>1</b> Your movement</legend><div class="vector-cards move-cards">{#each tutorialMoves as option,index}<button class:active={selectedMove===index} aria-label={`Movement ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectMove(index)} disabled={resolving}><span>{option.label}</span><b>{index===0?'• STAY':vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><fieldset><legend><b>2</b> Your projectile</legend><div class="vector-cards shot-cards">{#each tutorialShots as option,index}<button class:active={selectedShot===index} aria-label={`Projectile ${option.label}, ${vectorLabel(option.vector)}`} onclick={()=>selectShot(index)} disabled={resolving}><span>{option.label}</span><b>{vectorLabel(option.vector)}</b></button>{/each}</div></fieldset><p class="target-zone-hint">AIM HERE: the glowing zone shows where the blob will be after it moves.</p><div class="actions stage-actions"><button class="quiet hint-icon" onclick={tutorialHint} disabled={resolving} aria-label="Hint" title="Hint">💡</button><button class="primary" onclick={resolveTurn} disabled={resolving}>{resolving?'Resolving…':'Resolve turn ↗'}</button></div></div>
     </div>
   {:else if mode === 'choice'}
     <section class="battle-choice" aria-labelledby="battle-choice-title"><span class="battle-choice-icon">✦</span><h3 id="battle-choice-title">You’re ready.</h3><div><button class="primary" onclick={() => onPvp()}>Battle against your friends</button><button class="quiet" onclick={enterSandbox}>Fight the boss</button></div></section>
