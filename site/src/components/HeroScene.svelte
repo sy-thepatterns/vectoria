@@ -50,7 +50,7 @@
     const compass=s.append('g').attr('transform','translate(790 120) scale(.72)');
     appendFourierPath(compass,artData.spark,{fill:'#ffb08c',stroke:'#251a3b',width:3.5,mutate:.35,seed:22});
     compass.append('text').attr('y',-30).attr('text-anchor','middle').attr('font-size',11).attr('font-weight',900).attr('fill','#251a3b').text('N');
-    return () => { media.removeEventListener('change', updateLayout); s.selectAll('*').interrupt(); };
+    return () => { media.removeEventListener('change', updateLayout); s.selectAll('*').remove(); };
   });
   $effect(() => {
     if (!svg) return;
