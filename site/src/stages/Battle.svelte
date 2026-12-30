@@ -110,13 +110,15 @@
     arrow(plans, playerNext, shotEnd, '#e9a900', 'shot-player', '', 3, 'YOUR SHOT');
     if (showPlans || mode === 'tutorial') {
       arrow(plans, enemy, enemyNext, '#f36b4a', 'move-enemy', '6 5', 3, 'BLOB MOVE');
-      const threatEnd = mode === 'tutorial' ? player : add(enemyNext, polar(bearingBetween(enemyNext, player), 8));
-      arrow(plans, enemyNext, threatEnd, '#ff4770', 'shot-enemy', '4 6', 2.5, 'INCOMING');
-      const zone = s.append('g').attr('class', 'current-zone');
-      zone.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 43).attr('fill', '#f4cf5566').attr('stroke', '#f36b4a').attr('stroke-width', 4).attr('stroke-dasharray', '7 5');
-      zone.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 14).attr('fill', '#fff8e9').attr('stroke', '#f36b4a').attr('stroke-width', 3);
-      zone.append('path').attr('d', `M${sx(enemyNext.x)-54},${sy(enemyNext.y)}H${sx(enemyNext.x)+54}M${sx(enemyNext.x)},${sy(enemyNext.y)-54}V${sy(enemyNext.y)+54}`).attr('stroke', '#f36b4a').attr('stroke-width', 2).attr('opacity', .75);
-      zone.append('text').attr('x', sx(enemyNext.x)).attr('y', sy(enemyNext.y) - 52).attr('text-anchor', 'middle').attr('fill', '#f36b4a').attr('font-size', mobileArena ? 14 : 11).attr('font-weight', 900).attr('paint-order', 'stroke').attr('stroke', '#fff8e9').attr('stroke-width', 5).text('AIM HERE');
+      if (mode === 'tutorial') {
+        const threatEnd = player;
+        arrow(plans, enemyNext, threatEnd, '#ff4770', 'shot-enemy', '4 6', 2.5, 'INCOMING');
+        const zone = s.append('g').attr('class', 'current-zone');
+        zone.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 43).attr('fill', '#f4cf5566').attr('stroke', '#f36b4a').attr('stroke-width', 4).attr('stroke-dasharray', '7 5');
+        zone.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 14).attr('fill', '#fff8e9').attr('stroke', '#f36b4a').attr('stroke-width', 3);
+        zone.append('path').attr('d', `M${sx(enemyNext.x)-54},${sy(enemyNext.y)}H${sx(enemyNext.x)+54}M${sx(enemyNext.x)},${sy(enemyNext.y)-54}V${sy(enemyNext.y)+54}`).attr('stroke', '#f36b4a').attr('stroke-width', 2).attr('opacity', .75);
+        zone.append('text').attr('x', sx(enemyNext.x)).attr('y', sy(enemyNext.y) - 52).attr('text-anchor', 'middle').attr('fill', '#f36b4a').attr('font-size', mobileArena ? 14 : 11).attr('font-weight', 900).attr('paint-order', 'stroke').attr('stroke', '#fff8e9').attr('stroke-width', 5).text('AIM HERE');
+      }
     }
     s.append('circle').attr('cx', sx(playerNext.x)).attr('cy', sy(playerNext.y)).attr('r', 19).attr('fill', 'none').attr('stroke', '#16a6b6').attr('stroke-dasharray', '4 4');
     if (projectedHit) s.append('circle').attr('cx', sx(enemyNext.x)).attr('cy', sy(enemyNext.y)).attr('r', 33).attr('fill', '#f4cf5533').attr('stroke', '#e9a900').attr('stroke-width', 3);
